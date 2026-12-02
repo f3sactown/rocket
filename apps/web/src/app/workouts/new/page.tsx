@@ -57,6 +57,8 @@ function NewWorkout({ user }: { user: CurrentUser }) {
         address: undefined,
         date: "",
         time: undefined,
+        // Announcements are for that day's workout, not the new run.
+        announcements: undefined,
         // Counted as a reuse of the original.
         reusedFrom: data.id,
         // A reuse of a reuse still credits whoever wrote the first one.

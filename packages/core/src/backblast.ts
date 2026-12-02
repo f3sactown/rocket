@@ -100,6 +100,7 @@ export const WORKOUT_SECTIONS = [
   "introduction",
   "warmup",
   "thang",
+  "announcements",
   "wordsOfWisdom",
 ] as const satisfies readonly (keyof Backblast)[];
 

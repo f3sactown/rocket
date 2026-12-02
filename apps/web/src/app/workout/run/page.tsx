@@ -344,6 +344,7 @@ function RunWorkout({ user }: { user: CurrentUser }) {
               ))}
             </section>
           )}
+          {section("Announcements", workout.announcements)}
           {section(terms.wordsOfWisdom, workout.wordsOfWisdom)}
         </div>
         <div className="flex items-start gap-2">

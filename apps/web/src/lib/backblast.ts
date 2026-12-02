@@ -132,7 +132,8 @@ export function fromWorkoutRow(row: WorkoutRow, notes?: string): Workout {
     reusedFrom: row.reused_from ?? undefined,
     originalAuthorId: row.original_author_id ?? undefined,
     notes: notes || undefined,
-    // Workouts no longer have announcements (a backblast has its own); old ones are dropped.
+    // Shared with its backblast (a change to either is made to the other).
+    announcements: row.announcements ?? undefined,
     wordsOfWisdom: row.words_of_wisdom ?? undefined,
   };
 }
@@ -154,7 +155,7 @@ export function toWorkoutInsert(
       ? text(thangText(workout.thangs))
       : text(workout.thang),
     thangs: cleanThangs(workout.thangs) as unknown as Json,
-    announcements: null,
+    announcements: text(workout.announcements),
     words_of_wisdom: text(workout.wordsOfWisdom),
     reused_from: workout.reusedFrom ?? null,
     original_author_id: workout.originalAuthorId ?? null,

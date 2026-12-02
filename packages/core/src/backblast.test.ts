@@ -341,7 +341,7 @@ describe("notes", () => {
 });
 
 describe("copyWorkout", () => {
-  it("copies every workout section but the notes", () => {
+  it("copies every workout section, announcements included, but the notes", () => {
     const workout = {
       title: "Hills",
       date: "2026-10-14",
@@ -376,8 +376,8 @@ describe("copyWorkout", () => {
       wordsOfWisdom: "Keep going",
       notes: "Mine",
       q: "Casper",
-      // Announcements are the backblast's own, not the workout's.
-      announcements: "Coffee after",
+      // Announcements are shared with the workout, like its other sections.
+      announcements: "Convergence",
     });
   });
 });
