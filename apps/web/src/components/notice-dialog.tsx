@@ -12,7 +12,7 @@ export const VISIBILITY_SWITCH = "visibility_switch";
 
 /** Every notice that can be silenced, by ID, with how Settings names it. */
 export const NOTICES: Record<string, string> = {
-  [HIDDEN_UNTIL_THE_DAY]: "Upcoming workouts are hidden until the day",
+  [HIDDEN_UNTIL_THE_DAY]: "Upcoming workouts are hidden until they're over",
   [VISIBILITY_SWITCH]: "What the Public / Private switch does",
 };
 

@@ -599,6 +599,18 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      clock_minutes: {
+        Args: { p_text: string };
+        Returns: number | null;
+      };
+      workout_end_minutes: {
+        Args: { p_time: string };
+        Returns: number | null;
+      };
+      workout_listed_at: {
+        Args: { p_date: string; p_time: string };
+        Returns: string | null;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
