@@ -6,7 +6,7 @@ import type { Backblast } from "@rocket/core";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveWorkoutNotes, toInsert, toWorkoutInsert } from "@/lib/backblast";
-import { isUpcoming } from "@/lib/backblast-list";
+import { isListed } from "@/lib/backblast-list";
 import { useConnection } from "@/lib/connection";
 import {
   alreadyThere,
@@ -78,7 +78,7 @@ function withDefaults(
   return filled;
 }
 
-/** Whether the saved workout is public, so its date keeps it from others until the day. */
+/** Whether the saved workout is public, so it's kept from others until it has ended. */
 async function isPublic(id: string): Promise<boolean> {
   const { data } = await createClient()
     .from("workouts")
@@ -551,12 +551,12 @@ export function BackblastEditor({
           dropBackup(keyFor(), newKey);
           // The page says what its Public / Private switch is for, just after a save.
           const view = `${words.view}?id=${id.current}&saved=1`;
-          // A public workout before its day is hidden from others: say so, unless that's silenced.
+          // A public workout is hidden from others until it has ended: say so, unless silenced.
           if (
             mode === "workout" &&
             !tourRunning() &&
             !user.noticesOff.includes(HIDDEN_UNTIL_THE_DAY) &&
-            isUpcoming(backblast.date) &&
+            !isListed(backblast.date, backblast.time) &&
             (await isPublic(id.current!))
           )
             setNotice(view);
@@ -567,10 +567,10 @@ export function BackblastEditor({
       {notice && (
         <NoticeDialog
           id={HIDDEN_UNTIL_THE_DAY}
-          title="Hidden until the day"
+          title="Hidden until it's over"
           onClose={() => router.push(notice)}
         >
-          Other PAX won&apos;t see this workout until the day of the workout.
+          Other PAX won&apos;t see this workout until it has ended on its day.
           Before then, only people you send its link to can open it.
         </NoticeDialog>
       )}

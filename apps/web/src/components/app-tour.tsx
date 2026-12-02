@@ -101,7 +101,7 @@ const STEPS: Step[] = [
     target: "home-future-workouts",
     optional: true,
     title: "Future workouts",
-    body: "Workouts you've planned for after today. Other PAX see them on the day, or sooner if you send them the link.",
+    body: "Workouts you've planned for after today. Other PAX see them once they've ended, or sooner if you send them the link.",
   },
   {
     route: "/",

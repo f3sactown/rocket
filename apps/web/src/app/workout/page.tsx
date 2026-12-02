@@ -56,6 +56,7 @@ import {
   archive,
   deleteItem,
   unarchive,
+  isListed,
   isUpcoming,
 } from "@/lib/backblast-list";
 import { createClient } from "@/lib/supabase/client";
@@ -280,9 +281,11 @@ function WorkoutDetail({ user }: { user: CurrentUser }) {
           workoutId={id!}
           stats={stats}
           // You can like someone else's public workout, not your own.
-          // Likes open on the workout's day, when it's listed for everyone.
+          // Likes open once it has ended on its day, when it's listed for everyone.
           canLike={
-            !mine && result.status === "published" && !isUpcoming(workout.date)
+            !mine &&
+            result.status === "published" &&
+            isListed(workout.date, workout.time)
           }
           onChange={setStats}
         />

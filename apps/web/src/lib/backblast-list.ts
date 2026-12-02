@@ -1,5 +1,6 @@
 import { freshOrPocket, type Pocket } from "./pocket";
 import { createClient } from "./supabase/client";
+import { workoutTimes } from "../../../../supabase/functions/_shared/reminders";
 
 /** The kinds of things listed, searched and archived. */
 export type ItemKind = "workout" | "backblast";
@@ -136,6 +137,29 @@ export function localToday(): string {
  */
 export function isUpcoming(date: string | null | undefined): boolean {
   return !!date && date > localToday();
+}
+
+/**
+ * Whether a finished public workout is listed for everyone yet: once it has ended on its day
+ * (an hour after its start when it has no end; from its day when it has no time), as the
+ * database's read rule (workout_listed_at) decides. Until then only its Q and its link see it.
+ */
+export function isListed(
+  date: string | null | undefined,
+  time: string | null | undefined,
+  now = new Date(),
+): boolean {
+  if (!date) return true;
+  const today = localToday();
+  if (date !== today) return date < today;
+  const { start, end } = workoutTimes(time);
+  const ends =
+    end !== null
+      ? end + (start !== null && end < start ? 24 * 60 : 0)
+      : start !== null
+        ? start + 60
+        : 0;
+  return now.getHours() * 60 + now.getMinutes() >= ends;
 }
 
 /**

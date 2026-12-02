@@ -61,9 +61,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
     can make it **private** on its page: it disappears for everyone else (Discover, Trending, lists
     and search) but keeps its likes and reuse count, which only its Q sees until it's public again. **Likes:** one per person, on other people's public
     workouts.
-  - A public workout dated **after today** isn't listed for anyone else (Discover, Trending, PAX
-    profiles, likes) until its day, in Pacific time. Its Q sees it as usual, and its link (Share
-    link) opens it for anyone signed in, with Run workout and Reuse; likes open on the day. Saving
+  - A public workout isn't listed for anyone else (Discover, Trending, PAX profiles, likes) until
+    it has **ended on its day**, in Pacific time: one on Tuesday at 6–7am shows from Tuesday at
+    7am (an hour after its start when it has no end, from the start of its day when it has no
+    time; `workout_listed_at` in the database, `isListed` in the app). Its Q sees it as usual, and
+    its link (Share link) opens it for anyone signed in, with Run workout and Reuse; likes open
+    at the same moment. Saving
     one (**Done** on the review step) says so in a notice, and the workout's page
     then explains its Public / Private switch in another. Each notice closes with **OK**; ticking
     its **Don't show again** box first silences it (Settings → Notifications brings it back).
