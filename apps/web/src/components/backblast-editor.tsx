@@ -32,7 +32,13 @@ import {
 } from "./section-templates";
 
 /** The workout's sections, which a workout's defaults fill in. */
-const WORKOUT_DEFAULTS = ["introduction", "warmup", "thang", "wordsOfWisdom"];
+const WORKOUT_DEFAULTS = [
+  "introduction",
+  "warmup",
+  "thang",
+  "announcements",
+  "wordsOfWisdom",
+];
 
 /**
  * The default-template sections a new one starts with. A backblast made from a workout takes those
@@ -40,7 +46,7 @@ const WORKOUT_DEFAULTS = ["introduction", "warmup", "thang", "wordsOfWisdom"];
  */
 function defaultSections(mode: FormMode, backblast: Backblast): string[] {
   if (mode === "workout") return WORKOUT_DEFAULTS;
-  const own = ["announcements", "secondF"];
+  const own = ["secondF"];
   return backblast.workoutId ? own : [...own, ...WORKOUT_DEFAULTS];
 }
 

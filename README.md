@@ -21,7 +21,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   At the top right, next to "Hey, …", a heart and a reuse icon show the likes and reuses your
   finished workouts have had from others (private ones included).
 - **Workouts** are written first: Basics (title, AO, date, time), Introduction, Warm-o-rama,
-  The Thang, Notes and Words of Wisdom (CoT in FiA wording). The Workouts page lists only your own;
+  The Thang, Notes, Announcements (optional) and Words of Wisdom (CoT in FiA wording). The Workouts page lists only your own;
   others' public workouts are on Discover. Your finished workouts dated today or earlier show a
   **Needs backblast** badge (in lists and on Home, but never on Discover, and not once archived) until a backblast from them is
   finished; others' workouts never do.
@@ -141,12 +141,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   (Settings → Sharing can make new ones start private): anyone signed in can read it, and it shows on
   its Q's PAX profile. Its Q can switch it to **private** on its page. A backblast linked to
   its workout **shares** it: the title, basics (date, AO, address, time) and sections
-  (Introduction, Warm-o-rama, The Thang with its timers and music, Words of Wisdom) are the same
-  in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
+  (Introduction, Warm-o-rama, The Thang with its timers and music, Announcements, Words of
+  Wisdom) are the same in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
   PAX, with roster suggestions and the AO's regulars; **+ Add PAX**, **+ Add FNG**, **+ Add
   Downrange** and **+ Add 2.0** each add a row of that kind, and a row's kind can still be changed
-  in its menu), Announcements (optional; the backblast's own, not
-  copied from the workout), Coffeeteria (CoFiA in FiA wording) and Review (to check it over; Copy
+  in its menu), Announcements (optional; the same as its workout's,
+  where they sit just before Words of Wisdom; a workout's Reuse starts without them), Coffeeteria (CoFiA in FiA wording) and Review (to check it over; Copy
   and Share are on the finished backblast's page). On a finished backblast's page, the Public /
   Private switch sits on the right below the counts (its workout is reached by **Open workout**
   at the bottom); Copy, Share and Edit share one row, with **Close** (back to Home) below, and beside it
@@ -199,8 +199,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   between pages as it goes. After Home's stats and sections, it walks the user through writing a
   real workout, dated today (the date can't be changed, so its backblast can follow), titled
   **Example Q** at the first AO on the region's list (both filled in, and changeable): it opens
-  each page of the form in turn (Basics, Introduction, warm-up, The Thang, Notes, words of
-  wisdom) while they fill it in, then Review. Every step has the tour's **Next**; on the Review
+  each page of the form in turn (Basics, Introduction, warm-up, The Thang, Notes, Announcements,
+  words of wisdom) while they fill it in, then Review. Every step has the tour's **Next**; on the Review
   and Done steps it taps the page's Done (the card sits at the top there, clear of it). On to that workout's page
   (Run workout, Copy and Share), then **Create backblast**, and the same for its backblast (the
   copied workout, Notes, Name-o-rama, Announcements, Coffeeteria, Review and **Done**), ending on

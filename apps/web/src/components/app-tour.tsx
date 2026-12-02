@@ -136,7 +136,7 @@ const STEPS: Step[] = [
     alsoAt: ["/workouts/edit"],
     target: "editor-steps",
     title: "A workout, page by page",
-    body: "Basics, Introduction, Warm-o-rama, The Thang, Notes, Words of Wisdom, then Review. It saves as you type. The tour opens each page for you.",
+    body: "Basics, Introduction, Warm-o-rama, The Thang, Notes, Announcements, Words of Wisdom, then Review. It saves as you type. The tour opens each page for you.",
   },
   {
     target: "editor-page",
@@ -172,6 +172,13 @@ const STEPS: Step[] = [
     interactive: true,
     title: "Notes",
     body: "Notes for you as the Q only. They're never shown to anyone or copied. Then tap Next.",
+  },
+  {
+    target: "editor-page",
+    before: openPage("announcements"),
+    interactive: true,
+    title: "Announcements",
+    body: "Anything beyond the site Q's usual announcements. Optional, and shared with its backblast. Then tap Next.",
   },
   {
     target: "editor-page",
@@ -245,7 +252,7 @@ const STEPS: Step[] = [
     before: openPage("announcements"),
     interactive: true,
     title: "Announcements",
-    body: "Anything beyond the site Q's usual announcements. Optional. Then tap Next.",
+    body: "Anything beyond the site Q's usual announcements, the same as its workout's. Optional. Then tap Next.",
   },
   {
     target: "editor-page",
