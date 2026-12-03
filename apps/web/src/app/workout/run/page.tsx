@@ -95,7 +95,9 @@ function RunWorkout({ user }: { user: CurrentUser }) {
   // or back), first asks whether to make it public. Closing the app can't be asked about.
   const privateFinished = !!result?.privateFinished;
   useEffect(() => {
-    if (!privateFinished) return;
+    // Not in the hidden frame that keeps pages for offline use: an extra history step there is
+    // one in the app's own back history, and Back would seem to do nothing.
+    if (!privateFinished || window.top !== window) return;
     asked.current = false;
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     // A link to another page: held until the question's answered.

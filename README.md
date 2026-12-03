@@ -230,7 +230,9 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   the connection), a workout or backblast's page, Run workout, the editors, and New backblast,
   whose choice of workout comes from them (a backblast offline can be written for any of those
   workouts, with the workout's copy). With a connection everything loads fresh as usual. Rocket also keeps copies of screens
-  by opening them in turn in a hidden frame (`lib/offline.ts`), in order: first the screen you've
+  by opening them in turn in a hidden frame (`lib/offline.ts`; each page replaces the last there,
+  so they never become steps in the app's back history and Android's back gesture still goes back
+  a screen), in order: first the screen you've
   just left (a workout's page brings its Run workout screen, and the other way round), including
   on putting Rocket away; and, forced even if kept recently, any workout or backblast saved since
   (its pages, its workout's, and the Workouts or Backblasts list). Then, once you've stayed on a
