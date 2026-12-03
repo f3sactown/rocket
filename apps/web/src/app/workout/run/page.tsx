@@ -344,8 +344,16 @@ function RunWorkout({ user }: { user: CurrentUser }) {
               ))}
             </section>
           )}
-          {section("Announcements", workout.announcements)}
-          {section(terms.wordsOfWisdom, workout.wordsOfWisdom)}
+          {/* FiA's CoT comes before Announcements; F3's Words of Wisdom after. */}
+          {terms.cotFirst
+            ? [
+                section(terms.wordsOfWisdom, workout.wordsOfWisdom),
+                section("Announcements", workout.announcements),
+              ]
+            : [
+                section("Announcements", workout.announcements),
+                section(terms.wordsOfWisdom, workout.wordsOfWisdom),
+              ]}
         </div>
         <div className="flex items-start gap-2">
           {/* Done running it: back to Home. */}
