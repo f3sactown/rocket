@@ -29,6 +29,11 @@ export interface Terms {
     manyTitle: string;
     done: string;
   };
+  /**
+   * Whether the closing words (F3's Words of Wisdom, FiA's CoT) come before Announcements, in the
+   * forms, the copied text and Run workout. FiA closes with CoT first; F3 with Announcements.
+   */
+  cotFirst: boolean;
 }
 
 const TERMS: Record<Language, Terms> = {
@@ -46,6 +51,7 @@ const TERMS: Record<Language, Terms> = {
       manyTitle: "Reuses",
       done: "reused",
     },
+    cotFirst: false,
   },
   fia: {
     org: "FiA",
@@ -61,6 +67,7 @@ const TERMS: Record<Language, Terms> = {
       manyTitle: "🫧x2s",
       done: "🫧x2'd",
     },
+    cotFirst: true,
   },
 };
 
