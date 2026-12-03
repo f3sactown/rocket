@@ -174,8 +174,10 @@ function stepsFor(language: Language, mode: FormMode): Step[] {
           ...text("notes"),
           hint: "Notes for you as the Q only. No one else sees them, and they're left out when the workout is copied or shared.",
         },
-        text("announcements"),
-        text("wordsOfWisdom"),
+        // FiA's CoT comes before Announcements; F3's Words of Wisdom after.
+        ...(termsFor(language).cotFirst
+          ? [text("wordsOfWisdom"), text("announcements")]
+          : [text("announcements"), text("wordsOfWisdom")]),
         { ...kind("review"), hint: "The workout as it will be copied." },
       ]
     : [

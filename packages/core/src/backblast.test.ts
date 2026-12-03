@@ -323,6 +323,34 @@ describe("paxList", () => {
   });
 });
 
+describe("COT / Closing order", () => {
+  const closing = (language: "f3" | "fia") =>
+    backblastParts(
+      {
+        title: "Hills",
+        date: "2026-10-14",
+        ao: "Oki",
+        q: "Casper",
+        attendees: [],
+        announcements: "Convergence Saturday",
+        wordsOfWisdom: "Keep going",
+      },
+      language,
+    ).find((part) => part.title === "COT / Closing")!.text;
+
+  it("has Announcements before Words of Wisdom for F3", () => {
+    expect(closing("f3")).toBe(
+      "Announcements:\nConvergence Saturday\n\nWords of Wisdom:\nKeep going",
+    );
+  });
+
+  it("has CoT before Announcements for FiA", () => {
+    expect(closing("fia")).toBe(
+      "CoT:\nKeep going\n\nAnnouncements:\nConvergence Saturday",
+    );
+  });
+});
+
 describe("notes", () => {
   it("come after The Thang in Workout Details", () => {
     const parts = backblastParts({

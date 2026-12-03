@@ -1,6 +1,6 @@
 "use client";
 
-import { inTermsOf } from "@rocket/core";
+import { inTermsOf, termsFor } from "@rocket/core";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -358,6 +358,34 @@ const STEPS: Step[] = [
   },
 ];
 
+/**
+ * FiA's tour: the workout's CoT page before its Announcements, as FiA's form has them (see
+ * `cotFirst` in @rocket/core).
+ */
+const STEPS_COT_FIRST: Step[] = (() => {
+  const steps = STEPS.map((step) =>
+    step.target === "editor-steps"
+      ? {
+          ...step,
+          body: step.body.replace(
+            "Announcements, Words of Wisdom",
+            "Words of Wisdom, Announcements",
+          ),
+        }
+      : step,
+  );
+  const workoutStep = (title: string) =>
+    steps.findIndex((step) => !step.group && step.title === title);
+  const announcements = workoutStep("Announcements");
+  const wisdom = workoutStep("Words of wisdom");
+  if (announcements >= 0 && wisdom >= 0)
+    [steps[announcements], steps[wisdom]] = [
+      steps[wisdom]!,
+      steps[announcements]!,
+    ];
+  return steps;
+})();
+
 /** How long to wait for a step's target after a page opens (pages load their data first). */
 const WAIT_MS = 4000;
 /** How long to look on a page that's already loaded before leaving an optional step out. */
@@ -379,7 +407,7 @@ export function AppTour() {
   const arrived = useRef({ path: "", at: 0 });
   const offered = useRef(false);
 
-  const steps = STEPS;
+  const steps = termsFor(user?.language).cotFirst ? STEPS_COT_FIRST : STEPS;
   const step = running ? steps[index] : undefined;
 
   /** Shows another step: hidden until its page is there and its target found. */

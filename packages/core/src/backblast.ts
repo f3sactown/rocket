@@ -407,8 +407,16 @@ export function backblastParts(
     {
       title: "COT / Closing",
       text: blocks(
-        labeled("Announcements", backblast.announcements),
-        labeled(terms.wordsOfWisdom, backblast.wordsOfWisdom),
+        // FiA's CoT comes before Announcements; F3's Words of Wisdom after.
+        ...(terms.cotFirst
+          ? [
+              labeled(terms.wordsOfWisdom, backblast.wordsOfWisdom),
+              labeled("Announcements", backblast.announcements),
+            ]
+          : [
+              labeled("Announcements", backblast.announcements),
+              labeled(terms.wordsOfWisdom, backblast.wordsOfWisdom),
+            ]),
         labeled(terms.secondF, backblast.secondF),
       ),
     },

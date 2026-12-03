@@ -279,7 +279,7 @@ function makeFrame(): HTMLIFrameElement {
   frame.tabIndex = -1;
   frame.style.cssText =
     "position:fixed;left:-10000px;top:0;width:400px;height:800px;opacity:0;pointer-events:none;border:0";
-  document.body.appendChild(frame);
+  // Added to the page with its first page (see `open`).
   return frame;
 }
 
@@ -293,7 +293,16 @@ function open(frame: HTMLIFrameElement, path: string) {
     const loaded = () => setTimeout(done, SETTLE_MS);
     const most = setTimeout(done, MOST_MS);
     frame.addEventListener("load", loaded);
-    frame.src = `${BASE}${path}`;
+    const url = `${BASE}${path}`;
+    // Each page replaces the last rather than following it: a frame's pages are steps in the
+    // app's own back history, so Android's back gesture would step through these hidden pages
+    // first and seem to do nothing. Its first page is set before it's added, which adds none.
+    if (frame.isConnected && frame.contentWindow)
+      frame.contentWindow.location.replace(url);
+    else {
+      frame.src = url;
+      document.body.appendChild(frame);
+    }
   });
 }
 
