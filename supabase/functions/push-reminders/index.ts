@@ -333,7 +333,7 @@ async function social(
     ...(likes.data ?? []).map((l) => l.user_id),
     ...(reuses.data ?? []).map((r) => r.author_id),
   ]);
-  // A FiA PAX gets FiA's words ("R&R'd" for "reused"), by their region (or "all FiA regions").
+  // A FiA PAX gets FiA's words ("🫧x2'd" for "reused"), by their region (or "all FiA regions").
   const { data: owners } = await db
     .from("profiles")
     .select(
@@ -369,7 +369,7 @@ async function social(
       user_id: w.author_id,
       kind: "reuse",
       ref: reuse.id,
-      title: `${people.get(reuse.author_id) ?? "A PAX"} ${fia.has(w.author_id) ? "R&R'd" : "reused"} your workout`,
+      title: `${people.get(reuse.author_id) ?? "A PAX"} ${fia.has(w.author_id) ? "🫧x2'd" : "reused"} your workout`,
       body: w.title?.trim() || "Untitled workout",
       url: `workout/?id=${w.id}`,
     });

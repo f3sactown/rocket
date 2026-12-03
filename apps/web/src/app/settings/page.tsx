@@ -211,7 +211,7 @@ function Settings({ user }: { user: CurrentUser }) {
 
       <Section
         title="Organization"
-        description="Whether you post with F3 or FiA. It also sets the words the app uses: F3 says Warm-o-rama, The Thang, Coffeeteria and Reuse; FiA says Warm-up, The Workout, CoFiA and R&R. Saved to your account."
+        description="Whether you post with F3 or FiA. It also sets the words the app uses: F3 says Warm-o-rama, The Thang, Coffeeteria and Reuse; FiA says Warm-up, The Workout, CoFiA and 🫧x2. Saved to your account."
       >
         <OrganizationPicker user={user} />
       </Section>
