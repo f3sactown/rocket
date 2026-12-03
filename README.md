@@ -165,7 +165,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   - A backblast waits for its workout: until the workout's date, **Create backblast** is greyed
     out with the reason, and New backblast shows that workout greyed out with the date it opens.
   - **Copy** and **Share** produce Band- and Slack-ready text (Event Data, Workout Details, COT), ending with a
-    plain comma-separated list of everyone who posted.
+    plain comma-separated list of everyone who posted, under a divider and
+    **Attendance [please keep: used to log today's posts]** so it isn't deleted as leftovers.
   - **Conditions** (on the backblast's Workout page, below the basics): the weather at the AO when
     the workout started, e.g. "48°F (feels like 41°F), overcast, wind 12 mph". Once the workout's
     day has come it fills in on its own (when blank), **Use the weather at the AO** fills it in
