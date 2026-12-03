@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { inTermsOf, termsFor } from "./terms";
 
 describe("reuse in FiA's words", () => {
-  it("is R&R for FiA and Reuse for F3", () => {
-    expect(termsFor("fia").reuse).toMatchObject({ title: "R&R", many: "R&Rs" });
+  it("is 🫧x2 for FiA and Reuse for F3", () => {
+    expect(termsFor("fia").reuse).toMatchObject({
+      title: "🫧x2",
+      many: "🫧x2s",
+    });
     expect(termsFor("f3").reuse.title).toBe("Reuse");
   });
 
@@ -14,7 +17,7 @@ describe("reuse in FiA's words", () => {
         "fia",
       ),
     ).toBe(
-      "Like it or R&R it. Most R&R'd, likes and R&Rs, R&R'ing lately. R&R it.",
+      "Like it or 🫧x2 it. Most 🫧x2'd, likes and 🫧x2s, 🫧x2'ing lately. 🫧x2 it.",
     );
     expect(inTermsOf("Reuse it", "f3")).toBe("Reuse it");
   });

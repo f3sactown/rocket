@@ -62,7 +62,7 @@ function releaseDate(date: string): string {
 /** What Rocket is and does, which version is running, and every release's changes. */
 export default function AboutPage() {
   const { user } = useAuth();
-  // Reuse in the user's words (FiA's R&R).
+  // Reuse in the user's words (FiA's 🫧x2).
   const reuse = termsFor(user?.language).reuse;
   const version = process.env.NEXT_PUBLIC_APP_VERSION;
   const build = process.env.NEXT_PUBLIC_BUILD_NUMBER;
