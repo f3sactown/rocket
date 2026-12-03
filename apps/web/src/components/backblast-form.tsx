@@ -135,7 +135,8 @@ function allSteps(language: Language): Step[] {
       name: "announcements",
       title: "Announcements",
       optional: true,
-      hint: "The site Q will have the normal announcements, this is a place for any other announcements that need to be said",
+      // The same in a workout and its backblast: a change to either is made to the other.
+      hint: "The site Q will have the normal announcements, this is a place for any other announcements that need to be said. A workout and its backblast share them.",
     },
     {
       kind: "text",
@@ -173,6 +174,7 @@ function stepsFor(language: Language, mode: FormMode): Step[] {
           ...text("notes"),
           hint: "Notes for you as the Q only. No one else sees them, and they're left out when the workout is copied or shared.",
         },
+        text("announcements"),
         text("wordsOfWisdom"),
         { ...kind("review"), hint: "The workout as it will be copied." },
       ]

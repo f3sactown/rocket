@@ -305,7 +305,7 @@ describe("paxList", () => {
   it("ends the copied text, after three blank lines", () => {
     expect(
       copyText(backblast).endsWith(
-        "Hills\n\n\n\nCasper, Sparky, Huggies (South Fork), Rookie, Cubby (2.0), Trench",
+        "Hills\n\n\n\n————————\nAttendance [please keep: used to log today's posts]\nCasper, Sparky, Huggies (South Fork), Rookie, Cubby (2.0), Trench",
       ),
     ).toBe(true);
   });
@@ -314,12 +314,12 @@ describe("paxList", () => {
     const line = workoutLinkText("https://rocket.f3sactown.com/workout/?id=w1");
     expect(
       copyText(backblast, "f3", line).endsWith(
-        `Hills\n\n\n\n${line}\n\nCasper, Sparky, Huggies (South Fork), Rookie, Cubby (2.0), Trench`,
+        `Hills\n\n\n\n${line}\n\n————————\nAttendance [please keep: used to log today's posts]\nCasper, Sparky, Huggies (South Fork), Rookie, Cubby (2.0), Trench`,
       ),
     ).toBe(true);
     expect(line).toContain("like");
     expect(line).toContain("Reuse");
-    expect(workoutLinkText("https://x/w", "fia")).toContain("and R&R it");
+    expect(workoutLinkText("https://x/w", "fia")).toContain("and 🫧x2 it");
   });
 });
 
@@ -341,7 +341,7 @@ describe("notes", () => {
 });
 
 describe("copyWorkout", () => {
-  it("copies every workout section but the notes", () => {
+  it("copies every workout section, announcements included, but the notes", () => {
     const workout = {
       title: "Hills",
       date: "2026-10-14",
@@ -376,8 +376,8 @@ describe("copyWorkout", () => {
       wordsOfWisdom: "Keep going",
       notes: "Mine",
       q: "Casper",
-      // Announcements are the backblast's own, not the workout's.
-      announcements: "Coffee after",
+      // Announcements are shared with the workout, like its other sections.
+      announcements: "Convergence",
     });
   });
 });

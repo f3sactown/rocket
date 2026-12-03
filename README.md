@@ -21,7 +21,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   At the top right, next to "Hey, …", a heart and a reuse icon show the likes and reuses your
   finished workouts have had from others (private ones included).
 - **Workouts** are written first: Basics (title, AO, date, time), Introduction, Warm-o-rama,
-  The Thang, Notes and Words of Wisdom (CoT in FiA wording). The Workouts page lists only your own;
+  The Thang, Notes, Announcements (optional) and Words of Wisdom (CoT in FiA wording). The Workouts page lists only your own;
   others' public workouts are on Discover. Your finished workouts dated today or earlier show a
   **Needs backblast** badge (in lists and on Home, but never on Discover, and not once archived) until a backblast from them is
   finished; others' workouts never do.
@@ -61,9 +61,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
     can make it **private** on its page: it disappears for everyone else (Discover, Trending, lists
     and search) but keeps its likes and reuse count, which only its Q sees until it's public again. **Likes:** one per person, on other people's public
     workouts.
-  - A public workout dated **after today** isn't listed for anyone else (Discover, Trending, PAX
-    profiles, likes) until its day, in Pacific time. Its Q sees it as usual, and its link (Share
-    link) opens it for anyone signed in, with Run workout and Reuse; likes open on the day. Saving
+  - A public workout isn't listed for anyone else (Discover, Trending, PAX profiles, likes) until
+    it has **ended on its day**, in Pacific time: one on Tuesday at 6–7am shows from Tuesday at
+    7am (an hour after its start when it has no end, from the start of its day when it has no
+    time; `workout_listed_at` in the database, `isListed` in the app). Its Q sees it as usual, and
+    its link (Share link) opens it for anyone signed in, with Run workout and Reuse; likes open
+    at the same moment. Saving
     one (**Done** on the review step) says so in a notice, and the workout's page
     then explains its Public / Private switch in another. Each notice closes with **OK**; ticking
     its **Don't show again** box first silences it (Settings → Notifications brings it back).
@@ -138,12 +141,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   (Settings → Sharing can make new ones start private): anyone signed in can read it, and it shows on
   its Q's PAX profile. Its Q can switch it to **private** on its page. A backblast linked to
   its workout **shares** it: the title, basics (date, AO, address, time) and sections
-  (Introduction, Warm-o-rama, The Thang with its timers and music, Words of Wisdom) are the same
-  in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
+  (Introduction, Warm-o-rama, The Thang with its timers and music, Announcements, Words of
+  Wisdom) are the same in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
   PAX, with roster suggestions and the AO's regulars; **+ Add PAX**, **+ Add FNG**, **+ Add
   Downrange** and **+ Add 2.0** each add a row of that kind, and a row's kind can still be changed
-  in its menu), Announcements (optional; the backblast's own, not
-  copied from the workout), Coffeeteria (CoFiA in FiA wording) and Review (to check it over; Copy
+  in its menu), Announcements (optional; the same as its workout's,
+  where they sit just before Words of Wisdom; a workout's Reuse starts without them), Coffeeteria (CoFiA in FiA wording) and Review (to check it over; Copy
   and Share are on the finished backblast's page). On a finished backblast's page, the Public /
   Private switch sits on the right below the counts (its workout is reached by **Open workout**
   at the bottom); Copy, Share and Edit share one row, with **Close** (back to Home) below, and beside it
@@ -162,7 +165,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   - A backblast waits for its workout: until the workout's date, **Create backblast** is greyed
     out with the reason, and New backblast shows that workout greyed out with the date it opens.
   - **Copy** and **Share** produce Band- and Slack-ready text (Event Data, Workout Details, COT), ending with a
-    plain comma-separated list of everyone who posted.
+    plain comma-separated list of everyone who posted, under a divider and
+    **Attendance [please keep: used to log today's posts]** so it isn't deleted as leftovers.
   - **Conditions** (on the backblast's Workout page, below the basics): the weather at the AO when
     the workout started, e.g. "48°F (feels like 41°F), overcast, wind 12 mph". Once the workout's
     day has come it fills in on its own (when blank), **Use the weather at the AO** fills it in
@@ -196,8 +200,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   between pages as it goes. After Home's stats and sections, it walks the user through writing a
   real workout, dated today (the date can't be changed, so its backblast can follow), titled
   **Example Q** at the first AO on the region's list (both filled in, and changeable): it opens
-  each page of the form in turn (Basics, Introduction, warm-up, The Thang, Notes, words of
-  wisdom) while they fill it in, then Review. Every step has the tour's **Next**; on the Review
+  each page of the form in turn (Basics, Introduction, warm-up, The Thang, Notes, Announcements,
+  words of wisdom) while they fill it in, then Review. Every step has the tour's **Next**; on the Review
   and Done steps it taps the page's Done (the card sits at the top there, clear of it). On to that workout's page
   (Run workout, Copy and Share), then **Create backblast**, and the same for its backblast (the
   copied workout, Notes, Name-o-rama, Announcements, Coffeeteria, Review and **Done**), ending on
@@ -363,7 +367,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   mailer and standard template, no custom SMTP needed). The link opens `/reset-password` on any
   device, signed in for the reset, where you choose a new password. Supabase → Authentication →
   URL Configuration must have the site as the Site URL and under Redirect URLs.
-- **Settings:** a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **R&R** everywhere Rocket says reuse, the copied workout link and the "… R&R'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
+- **Settings:** a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **🫧x2** everywhere Rocket says reuse, the copied workout link and the "… 🫧x2'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
   locked while you have one, and free to choose with no region or one you added), theme, accent color (Red, Teal, Blue, Green, Orange or Violet; saved to the account as `accent`, so it follows you to every device; the first region you choose sets Red for F3 or Teal for FiA, and later region changes leave it alone), the launch
   animation, what Home shows (every section, Trending included, until you choose),
   swipe directions, and **Sharing**: whether new workouts and new backblasts start public or private,

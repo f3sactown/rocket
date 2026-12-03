@@ -18,7 +18,7 @@ export interface Terms {
   /** The closing thoughts section: F3's Words of Wisdom, FiA's CoT. */
   wordsOfWisdom: string;
   /**
-   * Running someone else's workout as your own: F3's Reuse, FiA's R&R. Its forms: the button
+   * Running someone else's workout as your own: F3's Reuse, FiA's 🫧x2. Its forms: the button
    * ("Reuse"), one in a sentence ("reuse"), more than one ("reuses", or as a heading "Reuses"), and
    * done ("reused").
    */
@@ -55,11 +55,11 @@ const TERMS: Record<Language, Terms> = {
     secondF: "CoFiA",
     wordsOfWisdom: "CoT",
     reuse: {
-      title: "R&R",
-      one: "R&R",
-      many: "R&Rs",
-      manyTitle: "R&Rs",
-      done: "R&R'd",
+      title: "🫧x2",
+      one: "🫧x2",
+      many: "🫧x2s",
+      manyTitle: "🫧x2s",
+      done: "🫧x2'd",
     },
   },
 };
@@ -70,8 +70,8 @@ export function termsFor(language: string | undefined): Terms {
 }
 
 /**
- * Fixed text (written with F3's words) in the user's words: for FiA, "reuse" becomes "R&R"
- * ("reuses" "R&Rs", "reused" "R&R'd", "reusing" "R&R'ing").
+ * Fixed text (written with F3's words) in the user's words: for FiA, "reuse" becomes "🫧x2"
+ * ("reuses" "🫧x2s", "reused" "🫧x2'd", "reusing" "🫧x2'ing").
  */
 export function inTermsOf(text: string, language: string | undefined): string {
   if (language !== "fia") return text;
@@ -79,6 +79,6 @@ export function inTermsOf(text: string, language: string | undefined): string {
     const tail = { e: "", es: "s", ed: "'d", ing: "'ing" }[
       end.toLowerCase() as "e" | "es" | "ed" | "ing"
     ];
-    return `R&R${tail}`;
+    return `🫧x2${tail}`;
   });
 }

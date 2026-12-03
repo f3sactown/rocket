@@ -100,6 +100,7 @@ export const WORKOUT_SECTIONS = [
   "introduction",
   "warmup",
   "thang",
+  "announcements",
   "wordsOfWisdom",
 ] as const satisfies readonly (keyof Backblast)[];
 
@@ -426,6 +427,13 @@ export function formatBackblast(
 }
 
 /**
+ * Above the PAX list at the end of the copied text: a divider and a note saying what the list is
+ * for, so it isn't taken for leftovers and deleted.
+ */
+export const ATTENDANCE_LABEL =
+  "————————\nAttendance [please keep: used to log today's posts]";
+
+/**
  * Everyone who posted on one line, e.g. "Casper, Huggies (South Fork), Rookie, Cubby (2.0)":
  * no @, downrange PAX with their region and 2.0s marked, FNGs by name alone.
  */
@@ -462,7 +470,8 @@ export function copyText(
   language: Language = "f3",
   closing?: string,
 ): string {
-  const hidden = [closing?.trim(), paxList(backblast)]
+  const names = paxList(backblast);
+  const hidden = [closing?.trim(), names && `${ATTENDANCE_LABEL}\n${names}`]
     .filter(Boolean)
     .join("\n\n");
   return [formatBackblast(backblast, language), hidden]
