@@ -479,7 +479,11 @@ export function copyText(
   closing?: string,
 ): string {
   const names = paxList(backblast);
-  const hidden = [closing?.trim(), names && `${ATTENDANCE_LABEL}\n${names}`]
+  // The total first, e.g. "(2) Casper, Toto".
+  const hidden = [
+    closing?.trim(),
+    names && `${ATTENDANCE_LABEL}\n(${paxCount(backblast)}) ${names}`,
+  ]
     .filter(Boolean)
     .join("\n\n");
   return [formatBackblast(backblast, language), hidden]
