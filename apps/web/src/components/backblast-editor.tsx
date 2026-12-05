@@ -36,6 +36,7 @@ const WORKOUT_DEFAULTS = [
   "introduction",
   "warmup",
   "thang",
+  "cooldown",
   "announcements",
   "wordsOfWisdom",
 ];
@@ -75,6 +76,7 @@ function withDefaults(
       | "introduction"
       | "warmup"
       | "thang"
+      | "cooldown"
       | "announcements"
       | "wordsOfWisdom"
       | "secondF";

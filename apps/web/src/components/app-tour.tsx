@@ -359,18 +359,20 @@ const STEPS: Step[] = [
 ];
 
 /**
- * FiA's tour: the workout's CoT page before its Announcements, as FiA's form has them (see
- * `cotFirst` in @rocket/core).
+ * FiA's tour: the workout's Cooldown page after The Thang, and its CoT page before its
+ * Announcements, as FiA's form has them (see `cooldown` and `cotFirst` in @rocket/core).
  */
 const STEPS_COT_FIRST: Step[] = (() => {
   const steps = STEPS.map((step) =>
     step.target === "editor-steps"
       ? {
           ...step,
-          body: step.body.replace(
-            "Announcements, Words of Wisdom",
-            "Words of Wisdom, Announcements",
-          ),
+          body: step.body
+            .replace("The Thang, Notes,", "The Thang, Cooldown, Notes,")
+            .replace(
+              "Announcements, Words of Wisdom",
+              "Words of Wisdom, Announcements",
+            ),
         }
       : step,
   );
@@ -383,6 +385,16 @@ const STEPS_COT_FIRST: Step[] = (() => {
       steps[wisdom]!,
       steps[announcements]!,
     ];
+  // FiA's Cooldown page, after the workout.
+  const thang = workoutStep("The Thang");
+  if (thang >= 0)
+    steps.splice(thang + 1, 0, {
+      target: "editor-page",
+      before: openPage("cooldown"),
+      interactive: true,
+      title: "Cooldown",
+      body: "Stretches and a cool-down to finish. Optional. Then tap Next.",
+    });
   return steps;
 })();
 
