@@ -29,6 +29,7 @@ const BACKBLAST_COLUMNS = [
   "introduction",
   "warmup",
   "thang",
+  "cooldown",
   "notes",
   "announcements",
   "words_of_wisdom",
@@ -42,6 +43,7 @@ const WORKOUT_COLUMNS = [
   "introduction",
   "warmup",
   "thang",
+  "cooldown",
   "words_of_wisdom",
 ] as const;
 

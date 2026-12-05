@@ -59,6 +59,7 @@ export function fromRow(row: BackblastRow): Backblast {
       row.thangs && (row.thangs as unknown[]).length
         ? parseThangs(row.thangs, row.thang)
         : undefined,
+    cooldown: row.cooldown ?? undefined,
     notes: row.notes ?? undefined,
     attendees: parseAttendees(row.attendees),
     announcements: row.announcements ?? undefined,
@@ -87,6 +88,7 @@ export function toInsert(
       ? text(thangText(backblast.thangs))
       : text(backblast.thang),
     thangs: cleanThangs(backblast.thangs) as unknown as Json,
+    cooldown: text(backblast.cooldown),
     notes: text(backblast.notes),
     attendees: parseAttendees(backblast.attendees) as unknown as Json,
     announcements: text(backblast.announcements),
@@ -128,6 +130,7 @@ export function fromWorkoutRow(row: WorkoutRow, notes?: string): Workout {
       return thangs.length ? thangText(thangs) : (row.thang ?? undefined);
     })(),
     thangs: parseThangs(row.thangs, row.thang),
+    cooldown: row.cooldown ?? undefined,
     visibility: row.visibility ?? "public",
     reusedFrom: row.reused_from ?? undefined,
     originalAuthorId: row.original_author_id ?? undefined,
@@ -155,6 +158,7 @@ export function toWorkoutInsert(
       ? text(thangText(workout.thangs))
       : text(workout.thang),
     thangs: cleanThangs(workout.thangs) as unknown as Json,
+    cooldown: text(workout.cooldown),
     announcements: text(workout.announcements),
     words_of_wisdom: text(workout.wordsOfWisdom),
     reused_from: workout.reusedFrom ?? null,

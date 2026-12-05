@@ -27,6 +27,7 @@ export const DEFAULTABLE_SECTIONS = [
   "introduction",
   "warmup",
   "thang",
+  "cooldown",
   "announcements",
   "wordsOfWisdom",
   "secondF",

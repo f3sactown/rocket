@@ -48,6 +48,7 @@ type TextKey =
   | "introduction"
   | "warmup"
   | "thang"
+  | "cooldown"
   | "notes"
   | "announcements"
   | "wordsOfWisdom"
@@ -80,6 +81,8 @@ const WORKOUT_TEXT: TextKey[] = [
   "introduction",
   "warmup",
   "thang",
+  // FiA's only (see `cooldown` in termsFor).
+  "cooldown",
   "wordsOfWisdom",
 ];
 
@@ -112,6 +115,13 @@ function allSteps(language: Language): Step[] {
       name: "thang",
       title: terms.thang,
       hint: "The actual workout",
+    },
+    {
+      kind: "text",
+      name: "cooldown",
+      title: "Cooldown",
+      optional: true,
+      hint: "Stretches and a cool-down to finish the workout",
     },
     {
       kind: "text",
@@ -170,6 +180,8 @@ function stepsFor(language: Language, mode: FormMode): Step[] {
         text("introduction"),
         text("warmup"),
         text("thang"),
+        // FiA's forms have a Cooldown after the workout; F3's don't.
+        ...(termsFor(language).cooldown ? [text("cooldown")] : []),
         {
           ...text("notes"),
           hint: "Notes for you as the Q only. No one else sees them, and they're left out when the workout is copied or shared.",
@@ -725,7 +737,9 @@ export function BackblastForm({
               date={backblast.date}
               time={backblast.time}
             />
-            {WORKOUT_TEXT.map((name) =>
+            {WORKOUT_TEXT.filter(
+              (name) => name !== "cooldown" || termsFor(language).cooldown,
+            ).map((name) =>
               name === "thang" ? (
                 <div key={name} className="flex flex-col gap-1.5">
                   <span className="label">{textTitle(allText, name)}</span>

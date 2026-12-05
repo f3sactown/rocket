@@ -346,6 +346,8 @@ function RunWorkout({ user }: { user: CurrentUser }) {
               ))}
             </section>
           )}
+          {/* FiA's Cooldown, after the workout. */}
+          {terms.cooldown && section("Cooldown", workout.cooldown)}
           {/* FiA's CoT comes before Announcements; F3's Words of Wisdom after. */}
           {terms.cotFirst
             ? [

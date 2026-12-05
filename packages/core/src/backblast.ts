@@ -35,6 +35,8 @@ export interface Backblast {
    * written out (see thangText).
    */
   thangs?: Thang[];
+  /** A cool-down after the workout (FiA's forms have it), shared with the workout. */
+  cooldown?: string;
   /** Anything else about the workout, after The Thang. */
   notes?: string;
   /** Everyone who posted besides the Q. */
@@ -100,6 +102,7 @@ export const WORKOUT_SECTIONS = [
   "introduction",
   "warmup",
   "thang",
+  "cooldown",
   "announcements",
   "wordsOfWisdom",
 ] as const satisfies readonly (keyof Backblast)[];
@@ -401,6 +404,7 @@ export function backblastParts(
         labeled("Introduction", backblast.introduction),
         labeled(terms.warmup, backblast.warmup),
         labeled(terms.thang, backblast.thang),
+        labeled("Cooldown", backblast.cooldown),
         labeled("Notes", backblast.notes),
       ),
     },
