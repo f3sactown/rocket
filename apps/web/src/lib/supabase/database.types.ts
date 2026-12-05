@@ -60,6 +60,7 @@ export type Database = {
           workout_id: string | null;
           attendees: Json;
           announcements: string | null;
+          cooldown: string | null;
           words_of_wisdom: string | null;
           third_f: string | null;
           second_f: string | null;
@@ -86,6 +87,7 @@ export type Database = {
           workout_id?: string | null;
           attendees?: Json;
           announcements?: string | null;
+          cooldown?: string | null;
           words_of_wisdom?: string | null;
           third_f?: string | null;
           second_f?: string | null;
@@ -158,6 +160,7 @@ export type Database = {
           reused_from: string | null;
           original_author_id: string | null;
           announcements: string | null;
+          cooldown: string | null;
           words_of_wisdom: string | null;
           created_at: string;
           updated_at: string;
@@ -179,6 +182,7 @@ export type Database = {
           reused_from?: string | null;
           original_author_id?: string | null;
           announcements?: string | null;
+          cooldown?: string | null;
           words_of_wisdom?: string | null;
           created_at?: string;
           updated_at?: string;

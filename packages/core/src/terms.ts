@@ -34,6 +34,8 @@ export interface Terms {
    * forms, the copied text and Run workout. FiA closes with CoT first; F3 with Announcements.
    */
   cotFirst: boolean;
+  /** Whether the forms have a Cooldown page after the workout: FiA's do, F3's don't. */
+  cooldown: boolean;
 }
 
 const TERMS: Record<Language, Terms> = {
@@ -52,6 +54,7 @@ const TERMS: Record<Language, Terms> = {
       done: "reused",
     },
     cotFirst: false,
+    cooldown: false,
   },
   fia: {
     org: "FiA",
@@ -68,6 +71,7 @@ const TERMS: Record<Language, Terms> = {
       done: "🫧x2'd",
     },
     cotFirst: true,
+    cooldown: true,
   },
 };
 

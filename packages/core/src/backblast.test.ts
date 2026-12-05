@@ -323,6 +323,26 @@ describe("paxList", () => {
   });
 });
 
+describe("cooldown", () => {
+  it("follows The Workout in Workout Details", () => {
+    const details = backblastParts(
+      {
+        title: "Hills",
+        date: "2026-10-14",
+        ao: "Oki",
+        q: "Casper",
+        attendees: [],
+        thang: "Sprints",
+        cooldown: "Stretch 5 min",
+      },
+      "fia",
+    ).find((part) => part.title === "Workout Details")!.text;
+    expect(details).toContain(
+      "The Workout:\nSprints\n\nCooldown:\nStretch 5 min",
+    );
+  });
+});
+
 describe("COT / Closing order", () => {
   const closing = (language: "f3" | "fia") =>
     backblastParts(

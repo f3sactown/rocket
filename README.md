@@ -21,7 +21,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   At the top right, next to "Hey, …", a heart and a reuse icon show the likes and reuses your
   finished workouts have had from others (private ones included).
 - **Workouts** are written first: Basics (title, AO, date, time), Introduction, Warm-o-rama,
-  The Thang, Notes, Announcements (optional) and Words of Wisdom (CoT in FiA wording, which comes before Announcements for FiA: in the form, the copied text and Run workout, from `cotFirst` in `termsFor`). The Workouts page lists only your own;
+  The Thang, for FiA a **Cooldown** (optional, after The Workout; `cooldown` in `termsFor`, shared with its backblast and in the copied text and Run workout), Notes, Announcements (optional) and Words of Wisdom (CoT in FiA wording, which comes before Announcements for FiA: in the form, the copied text and Run workout, from `cotFirst` in `termsFor`). The Workouts page lists only your own;
   others' public workouts are on Discover. Your finished workouts dated today or earlier show a
   **Needs backblast** badge (in lists and on Home, but never on Discover, and not once archived) until a backblast from them is
   finished; others' workouts never do.
@@ -141,8 +141,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   (Settings → Sharing can make new ones start private): anyone signed in can read it, and it shows on
   its Q's PAX profile. Its Q can switch it to **private** on its page. A backblast linked to
   its workout **shares** it: the title, basics (date, AO, address, time) and sections
-  (Introduction, Warm-o-rama, The Thang with its timers and music, Announcements, Words of
-  Wisdom) are the same in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
+  (Introduction, Warm-o-rama, The Thang with its timers and music, Cooldown, Announcements,
+  Words of Wisdom) are the same in both, and a change to either is made to the other (the backblast's Workout page says so). Its pages are Workout, Notes, Name-o-rama (Qs and
   PAX, with roster suggestions and the AO's regulars; **+ Add PAX**, **+ Add FNG**, **+ Add
   Downrange** and **+ Add 2.0** each add a row of that kind, and a row's kind can still be changed
   in its menu), Announcements (optional; the same as its workout's,
