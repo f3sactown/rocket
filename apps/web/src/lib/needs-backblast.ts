@@ -32,14 +32,15 @@ async function loadSettledWorkoutIds(userId: string): Promise<Set<string>> {
 
 /**
  * Whether a workout could have a backblast by now: yours, finished, and dated today or earlier
- * (one planned for later can't have been run yet).
+ * (one planned for later, or saved for later with no date, can't have been run yet).
  */
 function due(item: ListItem, userId: string): boolean {
   return (
     item.kind === "workout" &&
     item.status === "published" &&
     item.author_id === userId &&
-    (!item.date || item.date <= today())
+    !!item.date &&
+    item.date <= today()
   );
 }
 

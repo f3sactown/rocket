@@ -369,7 +369,7 @@ function RunWorkout({ user }: { user: CurrentUser }) {
             !local &&
             (() => {
               const existing = backblasts[0];
-              if (!existing && isUpcoming(workout.date))
+              if (!existing && (!workout.date || isUpcoming(workout.date)))
                 return (
                   <div className="flex-1">
                     <BackblastNotYet date={workout.date!} />

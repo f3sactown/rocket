@@ -84,7 +84,27 @@ export function ItemDashboard({
           user={user}
           groups={[
             { title: "Your drafts", items: lists.drafts },
-            { items: lists.published, empty: words.empty },
+            // Finished workouts with no date wait here until they're scheduled.
+            ...(kind === "workout"
+              ? [
+                  {
+                    title: "Saved for later",
+                    items: lists.published.filter((item) => !item.date),
+                  },
+                ]
+              : []),
+            {
+              // Headed when saved ones sit above, so the two don't run together.
+              title:
+                kind === "workout" && lists.published.some((item) => !item.date)
+                  ? "Scheduled"
+                  : undefined,
+              items:
+                kind === "workout"
+                  ? lists.published.filter((item) => !!item.date)
+                  : lists.published,
+              empty: words.empty,
+            },
           ]}
         />
       )}

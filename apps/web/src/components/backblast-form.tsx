@@ -254,6 +254,7 @@ export function BackblastForm({
   initialTemplates,
   fixedDate,
   onRun,
+  savedForLater = false,
 }: {
   mode?: FormMode;
   heading: string;
@@ -273,11 +274,15 @@ export function BackblastForm({
   fixedDate?: string;
   /** Opens Run workout from the review (a workout, offline); omitted, there's no button. */
   onRun?: () => void;
+  /** A finished workout saved for later (no date): its "Save for later" switch starts on. */
+  savedForLater?: boolean;
 }) {
   const [backblast, setBackblast] = useState<Backblast>(
     fixedDate ? { ...initial, date: fixedDate } : initial,
   );
   const [templates, setTemplates] = useState(initialTemplates);
+  // A workout saved for later has no date (or time) until it's scheduled.
+  const [later, setLater] = useState(savedForLater && !fixedDate);
   const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -455,7 +460,11 @@ export function BackblastForm({
     set("address", site?.address ?? "");
     if (site?.time) set("time", site.time);
     const date = site?.day && nextDateOn(site.day, site.time);
-    if (date && (!backblast.date || backblast.date === autoDate.current)) {
+    if (
+      date &&
+      !later &&
+      (!backblast.date || backblast.date === autoDate.current)
+    ) {
       autoDate.current = date;
       set("date", date);
     }
@@ -549,30 +558,59 @@ export function BackblastForm({
           </span>
         )}
       </label>
-      <label className="label flex flex-col gap-1.5">
-        Date
-        <input
-          type="date"
-          value={backblast.date}
-          disabled={!!fixedDate}
-          onChange={(e) => set("date", e.target.value)}
-          className="input text-base disabled:opacity-70"
-        />
-        {fixedDate && (
-          <span className="text-xs font-normal text-muted">
-            Today, for the tutorial, so you can write its backblast next.
+      {/* A workout can be saved for later, with no date, and scheduled when it's going to run. */}
+      {mode === "workout" && !fixedDate && (
+        <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={later}
+            onChange={(e) => {
+              setLater(e.target.checked);
+              if (e.target.checked) {
+                set("date", "");
+                set("time", "");
+                autoDate.current = "";
+              }
+            }}
+            className="mt-0.5 size-4 accent-[var(--accent)]"
+          />
+          <span>
+            <span className="font-medium text-ink">Save for later</span>
+            <span className="block text-xs text-muted">
+              No date yet. It waits under Saved for later until you schedule it,
+              and only you see it until then.
+            </span>
           </span>
-        )}
-      </label>
-      <label className="label flex flex-col gap-1.5">
-        Time
-        <input
-          value={backblast.time ?? ""}
-          onChange={(e) => set("time", e.target.value)}
-          placeholder="5:15am-6:00am"
-          className="input text-base"
-        />
-      </label>
+        </label>
+      )}
+      {!later && (
+        <label className="label flex flex-col gap-1.5">
+          Date
+          <input
+            type="date"
+            value={backblast.date}
+            disabled={!!fixedDate}
+            onChange={(e) => set("date", e.target.value)}
+            className="input text-base disabled:opacity-70"
+          />
+          {fixedDate && (
+            <span className="text-xs font-normal text-muted">
+              Today, for the tutorial, so you can write its backblast next.
+            </span>
+          )}
+        </label>
+      )}
+      {!later && (
+        <label className="label flex flex-col gap-1.5">
+          Time
+          <input
+            value={backblast.time ?? ""}
+            onChange={(e) => set("time", e.target.value)}
+            placeholder="5:15am-6:00am"
+            className="input text-base"
+          />
+        </label>
+      )}
     </>
   );
 
