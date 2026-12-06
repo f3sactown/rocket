@@ -397,6 +397,20 @@ function WorkoutDetail({ user }: { user: CurrentUser }) {
           const existing = backblasts.find(
             (b) => !b.author_id || b.author_id === user.id,
           );
+          // Saved for later: scheduled first, with a date (its backblast comes after).
+          if (!existing && !workout.date)
+            return (
+              <div className="flex flex-col gap-1.5">
+                <Link href={`/workouts/edit?id=${id}`} className="btn w-full">
+                  <PencilIcon />
+                  Schedule
+                </Link>
+                <p className="text-center text-sm text-muted">
+                  Saved for later. Give it an AO, date and time to schedule it;
+                  only you see it until then.
+                </p>
+              </div>
+            );
           if (!existing && isUpcoming(workout.date))
             return <BackblastNotYet date={workout.date!} />;
           const href = !existing

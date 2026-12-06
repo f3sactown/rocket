@@ -87,6 +87,7 @@ export type HomeSection =
   | "today"
   | "drafts"
   | "upcoming"
+  | "later"
   | "trending"
   | "workouts"
   | "backblasts";
@@ -96,6 +97,7 @@ export const HOME_SECTIONS: { value: HomeSection; label: string }[] = [
   { value: "today", label: "Today's workouts" },
   { value: "drafts", label: "Your drafts" },
   { value: "upcoming", label: "Future workouts" },
+  { value: "later", label: "Saved for later" },
   { value: "trending", label: "Trending workouts" },
   { value: "workouts", label: "Recent workouts" },
   { value: "backblasts", label: "Recent backblasts" },
@@ -107,6 +109,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   "today",
   "drafts",
   "upcoming",
+  "later",
   "trending",
   "workouts",
   "backblasts",

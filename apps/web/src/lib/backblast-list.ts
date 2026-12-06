@@ -142,14 +142,15 @@ export function isUpcoming(date: string | null | undefined): boolean {
 /**
  * Whether a finished public workout is listed for everyone yet: once it has ended on its day
  * (an hour after its start when it has no end; from its day when it has no time), as the
- * database's read rule (workout_listed_at) decides. Until then only its Q and its link see it.
+ * database's read rule (workout_listed_at) decides. One saved for later (no date) isn't, until
+ * it's scheduled. Until then only its Q and its link see it.
  */
 export function isListed(
   date: string | null | undefined,
   time: string | null | undefined,
   now = new Date(),
 ): boolean {
-  if (!date) return true;
+  if (!date) return false;
   const today = localToday();
   if (date !== today) return date < today;
   const { start, end } = workoutTimes(time);
@@ -275,6 +276,8 @@ async function loadWorkoutsNeedingBackblastFresh(
       .eq("status", "published")
       // Only your own: a backblast is written by the workout's Q.
       .eq("author_id", userId)
+      // Not one saved for later: it has no date until it's scheduled.
+      .not("date", "is", null)
       .order("date", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(200),
@@ -361,6 +364,34 @@ export function loadTodaysWorkouts(
   );
 }
 
+/**
+ * Your finished workouts saved for later (no date), most recently changed first; offline, from
+ * the phone.
+ */
+export function loadSavedWorkouts(
+  userId: string,
+  limit = 50,
+): Promise<ListItem[]> {
+  return freshOrPocket(
+    async () => {
+      const { data, error } = await createClient()
+        .from("workouts")
+        .select(listColumns("workout"))
+        .eq("status", "published")
+        .eq("author_id", userId)
+        .is("date", null)
+        .order("updated_at", { ascending: false })
+        .limit(limit);
+      if (error) throw new Error(error.message);
+      return asItems("workout", data);
+    },
+    (pocket) =>
+      pocketItems(pocket, "workout")
+        .filter((w) => w.status === "published" && !w.date)
+        .slice(0, limit),
+  );
+}
+
 /** Your finished workouts dated after today, soonest first; offline, from the phone. */
 export function loadFutureWorkouts(
   userId: string,
@@ -390,7 +421,9 @@ export function loadWorkoutsNeedingBackblast(
     (pocket) => {
       const written = new Set(pocket.backblasts.map((b) => b.workout_id));
       return pocketItems(pocket, "workout", { withArchived: true })
-        .filter((w) => w.status === "published" && !written.has(w.id))
+        .filter(
+          (w) => w.status === "published" && !!w.date && !written.has(w.id),
+        )
         .sort(byWorkoutDate);
     },
   );
