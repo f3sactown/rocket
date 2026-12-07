@@ -26,7 +26,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   **Needs backblast** badge (in lists and on Home, but never on Discover, and not once archived) until a backblast from them is
   finished; others' workouts never do.
   - **Saved for later:** Basics has a **Save for later** switch that hides the date and time, so
-    a workout can be finished with no date, needing only a title (`savedForLater` in the form). It waits under **Saved
+    a workout can be finished with no date, needing only a title (`savedForLater` in the form; the database's `workouts_completed_complete` rule needs a date and AO only once it's scheduled). It waits under **Saved
     for later** on the Workouts page (above **Scheduled**) and on Home, isn't listed for anyone
     else until it has a date (the database's read rule needs one), gets no Needs backblast badge,
     and its page has **Schedule** (opening its Basics to give it an AO, date and time, which moves
