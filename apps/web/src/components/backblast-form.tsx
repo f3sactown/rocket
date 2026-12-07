@@ -222,10 +222,17 @@ function textTitle(steps: Step[], name: TextKey): string {
 }
 
 /** Whether a page has anything filled in, for the progress bar and review list. */
-function isFilled(step: Step, backblast: Backblast): boolean {
+function isFilled(
+  step: Step,
+  backblast: Backblast,
+  /** Saved for later: a title is all its Basics need (no date yet, the AO optional). */
+  later = false,
+): boolean {
   switch (step.kind) {
     case "basics":
     case "workout":
+      if (later && step.kind === "basics")
+        return Boolean(backblast.title.trim());
       return Boolean(
         backblast.title.trim() && backblast.date && backblast.ao.trim(),
       );
@@ -254,6 +261,7 @@ export function BackblastForm({
   initialTemplates,
   fixedDate,
   onRun,
+  savedForLater = false,
 }: {
   mode?: FormMode;
   heading: string;
@@ -273,11 +281,15 @@ export function BackblastForm({
   fixedDate?: string;
   /** Opens Run workout from the review (a workout, offline); omitted, there's no button. */
   onRun?: () => void;
+  /** A finished workout saved for later (no date): its "Save for later" switch starts on. */
+  savedForLater?: boolean;
 }) {
   const [backblast, setBackblast] = useState<Backblast>(
     fixedDate ? { ...initial, date: fixedDate } : initial,
   );
   const [templates, setTemplates] = useState(initialTemplates);
+  // A workout saved for later has no date (or time) until it's scheduled.
+  const [later, setLater] = useState(savedForLater && !fixedDate);
   const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -382,9 +394,11 @@ export function BackblastForm({
       }
       return;
     }
-    if (!isFilled(steps[0]!, backblast)) {
+    if (!isFilled(steps[0]!, backblast, later)) {
       setError(
-        `Add a title, date and AO on the ${steps[0]!.title} page first.`,
+        later
+          ? `Add a title on the ${steps[0]!.title} page first.`
+          : `Add a title, date and AO on the ${steps[0]!.title} page first.`,
       );
       return;
     }
@@ -455,7 +469,11 @@ export function BackblastForm({
     set("address", site?.address ?? "");
     if (site?.time) set("time", site.time);
     const date = site?.day && nextDateOn(site.day, site.time);
-    if (date && (!backblast.date || backblast.date === autoDate.current)) {
+    if (
+      date &&
+      !later &&
+      (!backblast.date || backblast.date === autoDate.current)
+    ) {
       autoDate.current = date;
       set("date", date);
     }
@@ -549,30 +567,59 @@ export function BackblastForm({
           </span>
         )}
       </label>
-      <label className="label flex flex-col gap-1.5">
-        Date
-        <input
-          type="date"
-          value={backblast.date}
-          disabled={!!fixedDate}
-          onChange={(e) => set("date", e.target.value)}
-          className="input text-base disabled:opacity-70"
-        />
-        {fixedDate && (
-          <span className="text-xs font-normal text-muted">
-            Today, for the tutorial, so you can write its backblast next.
+      {/* A workout can be saved for later, with no date, and scheduled when it's going to run. */}
+      {mode === "workout" && !fixedDate && (
+        <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={later}
+            onChange={(e) => {
+              setLater(e.target.checked);
+              if (e.target.checked) {
+                set("date", "");
+                set("time", "");
+                autoDate.current = "";
+              }
+            }}
+            className="mt-0.5 size-4 accent-[var(--accent)]"
+          />
+          <span>
+            <span className="font-medium text-ink">Save for later</span>
+            <span className="block text-xs text-muted">
+              No date yet. It waits under Saved for later until you schedule it,
+              and only you see it until then.
+            </span>
           </span>
-        )}
-      </label>
-      <label className="label flex flex-col gap-1.5">
-        Time
-        <input
-          value={backblast.time ?? ""}
-          onChange={(e) => set("time", e.target.value)}
-          placeholder="5:15am-6:00am"
-          className="input text-base"
-        />
-      </label>
+        </label>
+      )}
+      {!later && (
+        <label className="label flex flex-col gap-1.5">
+          Date
+          <input
+            type="date"
+            value={backblast.date}
+            disabled={!!fixedDate}
+            onChange={(e) => set("date", e.target.value)}
+            className="input text-base disabled:opacity-70"
+          />
+          {fixedDate && (
+            <span className="text-xs font-normal text-muted">
+              Today, for the tutorial, so you can write its backblast next.
+            </span>
+          )}
+        </label>
+      )}
+      {!later && (
+        <label className="label flex flex-col gap-1.5">
+          Time
+          <input
+            value={backblast.time ?? ""}
+            onChange={(e) => set("time", e.target.value)}
+            placeholder="5:15am-6:00am"
+            className="input text-base"
+          />
+        </label>
+      )}
     </>
   );
 
@@ -636,7 +683,7 @@ export function BackblastForm({
                 className={`block h-1.5 rounded-full transition-colors ${
                   index === stepIndex
                     ? "bg-accent shadow-[0_0_8px_var(--color-accent)]"
-                    : isFilled(s, backblast)
+                    : isFilled(s, backblast, later)
                       ? "bg-ink-soft/60 group-hover:bg-ink-soft"
                       : "bg-line-strong group-hover:bg-muted"
                 }`}
@@ -835,7 +882,7 @@ export function BackblastForm({
             )}
             <ul className="flex flex-wrap gap-2">
               {steps.slice(0, lastStep).map((s, index) => {
-                const filled = isFilled(s, backblast);
+                const filled = isFilled(s, backblast, later);
                 return (
                   <li key={s.title}>
                     <button

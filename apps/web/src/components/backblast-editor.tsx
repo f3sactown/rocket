@@ -517,6 +517,7 @@ export function BackblastEditor({
         saveLabel={words.finish}
         initial={loaded.start}
         fixedDate={fixedDate}
+        savedForLater={mode === "workout" && published && !loaded.start.date}
         userId={user.id}
         initialTemplates={loaded.templates}
         // Offline, a workout's review can open Run workout: from the copy on this phone.
@@ -564,6 +565,8 @@ export function BackblastEditor({
             mode === "workout" &&
             !tourRunning() &&
             !user.noticesOff.includes(HIDDEN_UNTIL_THE_DAY) &&
+            // (Not for one saved for later: its switch already says so.)
+            !!backblast.date &&
             !isListed(backblast.date, backblast.time) &&
             (await isPublic(id.current!))
           )

@@ -22,6 +22,7 @@ import {
   byWorkoutDate,
   isUpcoming,
   loadFutureWorkouts,
+  loadSavedWorkouts,
   loadLists,
   loadTodaysWorkouts,
   type ListItem,
@@ -76,6 +77,7 @@ function HomePage({ user }: { user: CurrentUser }) {
   const [lists, setLists] = useState<{
     drafts: ListItem[];
     future: ListItem[];
+    saved: ListItem[];
     workouts: ListItem[];
     backblasts: ListItem[];
   } | null>(null);
@@ -87,6 +89,7 @@ function HomePage({ user }: { user: CurrentUser }) {
   const wantsTrending = show.has("trending");
   // With Future workouts shown, Recent workouts keeps to ones dated today or earlier.
   const wantsFuture = show.has("upcoming");
+  const wantsSaved = show.has("later");
   const sources = user.publicSources.join();
   const [reloads, setReloads] = useState(0);
   // A note left for Home, e.g. after Done offline.
@@ -102,13 +105,15 @@ function HomePage({ user }: { user: CurrentUser }) {
       loadLists("workout", user.id, RECENT, wantsFuture),
       loadLists("backblast", user.id, RECENT),
       wantsFuture ? loadFutureWorkouts(user.id, RECENT) : [],
-    ]).then(([w, b, f]) => {
+      wantsSaved ? loadSavedWorkouts(user.id, RECENT) : [],
+    ]).then(([w, b, f, l]) => {
       if (w.status === "rejected" && b.status === "rejected")
         return setError((w.reason as Error).message);
       setError(null);
       const workouts = w.status === "fulfilled" ? w.value : none;
       const backblasts = b.status === "fulfilled" ? b.value : none;
       const future = f.status === "fulfilled" ? f.value : [];
+      const saved = l.status === "fulfilled" ? l.value : [];
       // Copies for offline use: the main screens, and these workouts with their Run screens.
       // (Home's own, and every one from the last two weeks and coming up.)
       // Those that have happened bring their new backblast, to write it at the AO with no signal.
@@ -132,11 +137,12 @@ function HomePage({ user }: { user: CurrentUser }) {
       setLists({
         drafts: [...workouts.drafts, ...backblasts.drafts].sort(byWorkoutDate),
         future,
+        saved,
         workouts: workouts.published.filter(isRecent),
         backblasts: backblasts.published.filter(isRecent),
       });
     });
-  }, [user.id, wantsFuture, reloads]);
+  }, [user.id, wantsFuture, wantsSaved, reloads]);
 
   // Drafts kept on the phone reached Rocket: load the lists again to show them.
   useOnDraftsSent(useCallback(() => setReloads((n) => n + 1), []));
@@ -212,6 +218,12 @@ function HomePage({ user }: { user: CurrentUser }) {
                   },
                 ]}
               />
+            </Recent>
+          )}
+          {/* Finished workouts with no date, waiting to be scheduled. */}
+          {wantsSaved && lists.saved.length > 0 && (
+            <Recent title="Saved for later" href="/workouts">
+              <BackblastList user={user} groups={[{ items: lists.saved }]} />
             </Recent>
           )}
           {wantsTrending && (

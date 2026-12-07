@@ -12,7 +12,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
 - **Home:** your total posts and Qs from your region's sheet (with the date the sheet was last
   updated), **Today's workouts** (your finished workouts dated today, by start time; tap one to
   run it; each drops off an hour after its end time, and the section hides when none are left), your drafts, **Future workouts** (your finished workouts dated after today, soonest
-  first; Recent workouts then keeps to today and earlier), trending workouts, and your most recent
+  first; Recent workouts then keeps to today and earlier), **Saved for later** (your finished workouts with no date, shown when there are any), trending workouts, and your most recent
   workouts and backblasts (**Recent workouts** and **Recent backblasts**: your finished ones, not
   archived, dated within the last two months, the 5 newest of each; See all → has the rest; with none that recent, the section says so and
   that older ones are under See all). Drafts and your workouts and backblasts are listed by workout date, the
@@ -25,6 +25,13 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   others' public workouts are on Discover. Your finished workouts dated today or earlier show a
   **Needs backblast** badge (in lists and on Home, but never on Discover, and not once archived) until a backblast from them is
   finished; others' workouts never do.
+  - **Saved for later:** Basics has a **Save for later** switch that hides the date and time, so
+    a workout can be finished with no date, needing only a title (`savedForLater` in the form; the database's `workouts_completed_complete` rule needs a date and AO only once it's scheduled). It waits under **Saved
+    for later** on the Workouts page (above **Scheduled**) and on Home, isn't listed for anyone
+    else until it has a date (the database's read rule needs one), gets no Needs backblast badge,
+    and its page has **Schedule** (opening its Basics to give it an AO, date and time, which moves
+    it out of Saved for later) where Create backblast would be; Run workout and Share link work
+    as usual.
   - The Thang can hold several thangs. Each can have a **timer** (Countdown, Stopwatch, AMRAP,
     Tabata (work and rest for a number of rounds; 20 seconds on, 10 off, 8 rounds to start) or EMOM) and **music** (a link to a song or playlist, shown in the output as 🎵 Title 🎵
     with the link on the next line).
