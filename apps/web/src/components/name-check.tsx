@@ -76,7 +76,10 @@ export function NameCheck() {
           you), choose it in Settings so your posts and Qs are matched to you.
         </p>
         <span className="flex items-center gap-4">
-          <Link href="/settings#profile" className="link font-medium text-ink">
+          <Link
+            href="/settings?section=profile"
+            className="link font-medium text-ink"
+          >
             Settings →
           </Link>
           <NotNow onDismiss={() => setDismissed(true)} />
@@ -94,7 +97,10 @@ export function NameCheck() {
         Choose your name as it&apos;s now written there.
       </p>
       <span className="flex items-center gap-4">
-        <Link href="/settings#profile" className="link font-medium text-ink">
+        <Link
+          href="/settings?section=profile"
+          className="link font-medium text-ink"
+        >
           Fix it in Settings →
         </Link>
         <NotNow onDismiss={() => setDismissed(true)} />
