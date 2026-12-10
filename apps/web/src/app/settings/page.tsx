@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loading } from "@/components/not-found";
 import { ACCENTS } from "@/lib/theme";
+import { currentSubscription } from "@/lib/push";
 import { inTermsOf, LANGUAGES, type Language } from "@rocket/core";
 import {
   SignedIn,
@@ -200,6 +201,20 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
         .join(" · ")
     : undefined;
   const homeSummary = `${user.homeSections.length} sections`;
+  // Whether this device gets Rocket's notifications (they're turned on per device).
+  const [notificationsSummary, setNotificationsSummary] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    currentSubscription()
+      .then((subscription) => subscription !== null)
+      .catch(() => false)
+      .then(
+        (on) => live && setNotificationsSummary(on ? "Enabled" : "Disabled"),
+      );
+    return () => {
+      live = false;
+    };
+  }, [open]);
   const swipeSummary = user.swipeLeft === "delete" ? "Delete" : "Archive";
   const sharingSummary =
     user.defaultWorkoutVisibility === "private" ? "Private" : "Public";
@@ -313,7 +328,7 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
       id: "notifications",
       title: "Notifications",
       group: "app",
-      summary: undefined,
+      summary: notificationsSummary,
       content: (
         <>
           <Section
@@ -343,8 +358,35 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
       ),
     },
     {
+      id: "tutorial",
+      title: "Tutorial",
+      group: "app",
+      summary: undefined,
+      content: (
+        <>
+          <Section
+            title="Tutorial"
+            description="A step-by-step tour of Rocket: Home, then writing a workout and its backblast with you, page by page, then Discover, the Exicon and PAX."
+          >
+            <button
+              type="button"
+              onClick={async () => {
+                await createClient().auth.updateUser({
+                  data: { tutorial_done: false },
+                });
+                startTour();
+              }}
+              className="self-start rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent/60"
+            >
+              Show the tutorial again
+            </button>
+          </Section>
+        </>
+      ),
+    },
+    {
       id: "sharing",
-      title: "Sharing",
+      title: "Privacy",
       group: "sharing",
       summary: sharingSummary,
       content: (
@@ -454,33 +496,6 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
       ),
     },
     {
-      id: "tutorial",
-      title: "Tutorial",
-      group: "account",
-      summary: undefined,
-      content: (
-        <>
-          <Section
-            title="Tutorial"
-            description="A step-by-step tour of Rocket: Home, then writing a workout and its backblast with you, page by page, then Discover, the Exicon and PAX."
-          >
-            <button
-              type="button"
-              onClick={async () => {
-                await createClient().auth.updateUser({
-                  data: { tutorial_done: false },
-                });
-                startTour();
-              }}
-              className="self-start rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent/60"
-            >
-              Show the tutorial again
-            </button>
-          </Section>
-        </>
-      ),
-    },
-    {
       id: "account",
       title: "Account",
       group: "account",
@@ -531,7 +546,6 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
     <section className="card">
       <header className="flex items-start justify-between gap-4">
         <h1 className="card-title">Settings</h1>
-        <span className="status mt-2">{user.name}</span>
       </header>
       {GROUPS.map((group) => (
         <div key={group.id} className="flex flex-col gap-1.5">
