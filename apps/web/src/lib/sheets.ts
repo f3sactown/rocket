@@ -14,7 +14,8 @@ export interface SheetTable {
   rows: { c: ({ v: unknown; f?: string } | null)[] }[];
 }
 
-const NOT_SHARED =
+/** The error when a sheet can't be read here: it isn't shared with anyone who has the link. */
+export const NOT_SHARED =
   "Couldn't read the Google Sheet. Make sure it's shared so anyone with the link can view it.";
 
 let callbacks = 0;
