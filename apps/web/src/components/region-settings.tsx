@@ -189,8 +189,18 @@ function RegionStats({ regions, name }: { regions: Region[]; name: string }) {
 
 type Field = { key: string; label: string; optional?: boolean };
 
+const ATTENDANCE_FIELDS: Field[] = [
+  { key: "date", label: "Date" },
+  { key: "ao", label: "AO name" },
+  { key: "pax", label: "PAX name" },
+  { key: "post", label: "Post (1 per post)" },
+  { key: "q", label: "Q (1 when they Q'd)" },
+];
+
+type TabKey = Exclude<keyof RegionConfig, "moreAttendance">;
+
 const SECTIONS: {
-  key: keyof RegionConfig;
+  key: TabKey;
   title: string;
   hint: string;
   fields: Field[];
@@ -218,15 +228,77 @@ const SECTIONS: {
     key: "attendance",
     title: "Attendance",
     hint: "The tab with one row per PAX per workout.",
-    fields: [
-      { key: "date", label: "Date" },
-      { key: "ao", label: "AO name" },
-      { key: "pax", label: "PAX name" },
-      { key: "post", label: "Post (1 per post)" },
-      { key: "q", label: "Q (1 when they Q'd)" },
-    ],
+    fields: ATTENDANCE_FIELDS,
   },
 ];
+
+/** One tab's name and the headers of its columns. */
+function TabFields({
+  title,
+  hint,
+  fields,
+  values,
+  onChange,
+  onRemove,
+}: {
+  title: string;
+  hint: string;
+  fields: Field[];
+  values: object;
+  onChange: (key: string, value: string) => void;
+  onRemove?: () => void;
+}) {
+  const value = (key: string) =>
+    (values as Record<string, string | undefined>)[key] ?? "";
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-3">
+      <legend className="px-1 text-sm font-semibold text-ink">{title}</legend>
+      <p className="-mt-1 text-xs text-muted">
+        {hint} Use the tab name and the column headers exactly as they appear in
+        the sheet.
+      </p>
+      <label className="label flex flex-col gap-1.5">
+        Tab name
+        <input
+          required
+          value={value("sheet")}
+          onChange={(e) => onChange("sheet", e.target.value)}
+          className="input"
+        />
+      </label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {fields.map((field) => (
+          <label
+            key={field.key}
+            className="label flex flex-col gap-1.5 text-xs"
+          >
+            {field.label} column
+            {field.optional && (
+              <span className="font-normal text-muted">
+                optional, leave blank if none
+              </span>
+            )}
+            <input
+              required={!field.optional}
+              value={value(field.key)}
+              onChange={(e) => onChange(field.key, e.target.value)}
+              className="input text-sm"
+            />
+          </label>
+        ))}
+      </div>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          className="link self-start text-sm"
+        >
+          Remove this tab
+        </button>
+      )}
+    </fieldset>
+  );
+}
 
 /**
  * Adds a region, or changes one (given `region`): its name, Google Sheet and which tabs and columns
@@ -260,7 +332,7 @@ export function RegionForm({
   const [isPrivate, setIsPrivate] = useState(false);
   const sheetId = sheetIdFromUrl(sheet);
 
-  const update = (section: keyof RegionConfig, key: string, value: string) =>
+  const update = (section: TabKey, key: string, value: string) =>
     setConfig((current) => ({
       ...current,
       [section]: { ...current[section], [key]: value },
@@ -375,55 +447,56 @@ export function RegionForm({
       </label>
 
       {SECTIONS.map((section) => (
-        <fieldset
+        <TabFields
           key={section.key}
-          className="flex flex-col gap-3 rounded-xl border border-line p-3"
-        >
-          <legend className="px-1 text-sm font-semibold text-ink">
-            {section.title}
-          </legend>
-          <p className="-mt-1 text-xs text-muted">
-            {section.hint} Use the tab name and the column headers exactly as
-            they appear in the sheet.
-          </p>
-          <label className="label flex flex-col gap-1.5">
-            Tab name
-            <input
-              required
-              value={config[section.key].sheet}
-              onChange={(e) => update(section.key, "sheet", e.target.value)}
-              className="input"
-            />
-          </label>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {section.fields.map((field) => (
-              <label
-                key={field.key}
-                className="label flex flex-col gap-1.5 text-xs"
-              >
-                {field.label} column
-                {field.optional && (
-                  <span className="font-normal text-muted">
-                    optional, leave blank if none
-                  </span>
-                )}
-                <input
-                  required={!field.optional}
-                  value={
-                    (config[section.key] as Record<string, string | undefined>)[
-                      field.key
-                    ] ?? ""
-                  }
-                  onChange={(e) =>
-                    update(section.key, field.key, e.target.value)
-                  }
-                  className="input text-sm"
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
+          title={section.title}
+          hint={section.hint}
+          fields={section.fields}
+          values={config[section.key]}
+          onChange={(key, value) => update(section.key, key, value)}
+        />
       ))}
+      {(config.moreAttendance ?? []).map((tab, i) => (
+        <TabFields
+          key={i}
+          title={`Attendance tab ${i + 2}`}
+          hint="Another tab with one row per PAX per workout, e.g. earlier years kept apart; its posts and Qs are added to the first's."
+          fields={ATTENDANCE_FIELDS}
+          values={tab}
+          onChange={(key, value) =>
+            setConfig((current) => ({
+              ...current,
+              moreAttendance: (current.moreAttendance ?? []).map((t, j) =>
+                j === i ? { ...t, [key]: value } : t,
+              ),
+            }))
+          }
+          onRemove={() =>
+            setConfig((current) => ({
+              ...current,
+              moreAttendance: (current.moreAttendance ?? []).filter(
+                (_, j) => j !== i,
+              ),
+            }))
+          }
+        />
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          setConfig((current) => ({
+            ...current,
+            // Its columns start as the first tab's; most sheets name them the same.
+            moreAttendance: [
+              ...(current.moreAttendance ?? []),
+              { ...current.attendance, sheet: "" },
+            ],
+          }))
+        }
+        className="link self-start text-sm"
+      >
+        + Add another attendance tab
+      </button>
 
       {status && (
         <p

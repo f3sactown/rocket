@@ -650,7 +650,9 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
 - The sheet must be shared so **anyone with the link can view** it, or, for a sheet that can't be
   public, with Rocket's Google account (see **Private sheets** below).
 - Each region records which tabs and column headers hold its AOs, roster and attendance, and its
-  organization: choosing a region switches the user to its wording and colors. **F3 SacTown** (F3)
+  organization (a region whose attendance is split over several tabs, e.g. earlier years kept apart,
+  lists the others under **+ Add another attendance tab**, each with its own column names
+  (`moreAttendance`); posts, Qs, regulars and the latest post add up over all of them): choosing a region switches the user to its wording and colors. **F3 SacTown** (F3)
   is set up by `supabase/migrations/20261101000000_regions.sql`, **FiA SacTown** (FiA) by
   `supabase/migrations/20261105020000_fia_sactown_region.sql`, **F3 Delta** (F3) by
   `supabase/migrations/20261107010000_f3_delta_region.sql`, **F3 DryCreek** (F3) by

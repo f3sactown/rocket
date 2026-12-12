@@ -15,14 +15,26 @@ export interface RegionConfig {
     retired?: string;
   };
   roster: { sheet: string; name: string };
-  attendance: {
-    sheet: string;
-    date: string;
-    ao: string;
-    pax: string;
-    post: string;
-    q: string;
-  };
+  attendance: AttendanceTab;
+  /** More attendance tabs (e.g. earlier years kept apart), added up with the first. */
+  moreAttendance?: AttendanceTab[];
+}
+
+/** A tab with one row per PAX per workout, and its column names. */
+export interface AttendanceTab {
+  sheet: string;
+  date: string;
+  ao: string;
+  pax: string;
+  post: string;
+  q: string;
+}
+
+/** A region's attendance tabs: its main one, then any more. */
+export function attendanceTabs(config: RegionConfig): AttendanceTab[] {
+  return [config.attendance, ...(config.moreAttendance ?? [])].filter((a) =>
+    a?.sheet?.trim(),
+  );
 }
 
 export interface Region {
@@ -323,23 +335,30 @@ export function loadRegulars(region: Region, ao: string): Promise<Regular[]> {
         .filter((r) => !isPlaceholderPax(r.pax))
         .map((r) => ({ name: r.pax, posts: r.posts }));
     });
-  const { sheet, date, ao: aoName, pax } = region.config.attendance;
   return cached(`regulars:${region.id}:${ao.toLowerCase()}`, async () => {
-    const cols = await columns(region.sheet_id, sheet, {
-      date,
-      ao: aoName,
-      pax,
-    });
     const since = new Date();
     since.setMonth(since.getMonth() - REGULARS_MONTHS);
-    const table = await querySheet(
-      region.sheet_id,
-      sheet,
-      `select ${cols.pax}, count(${cols.pax}) where ${cols.ao} = ${quote(ao)} and ${cols.date} >= date '${since.toISOString().slice(0, 10)}' and ${cols.date} <= date '${lastPostDate()}' group by ${cols.pax} order by count(${cols.pax}) desc`,
-    );
-    return rows(table)
-      .filter((row) => row[0] && !isPlaceholderPax(row[0]))
-      .map((row) => ({ name: row[0], posts: Number(row[1]) || 0 }));
+    const posts = new Map<string, number>();
+    for (const { sheet, date, ao: aoName, pax } of attendanceTabs(
+      region.config,
+    )) {
+      const cols = await columns(region.sheet_id, sheet, {
+        date,
+        ao: aoName,
+        pax,
+      });
+      const table = await querySheet(
+        region.sheet_id,
+        sheet,
+        `select ${cols.pax}, count(${cols.pax}) where ${cols.ao} = ${quote(ao)} and ${cols.date} >= date '${since.toISOString().slice(0, 10)}' and ${cols.date} <= date '${lastPostDate()}' group by ${cols.pax}`,
+      );
+      for (const [name, count] of rows(table))
+        if (name && !isPlaceholderPax(name))
+          posts.set(name, (posts.get(name) ?? 0) + (Number(count) || 0));
+    }
+    return [...posts]
+      .map(([name, count]) => ({ name, posts: count }))
+      .sort((a, b) => b.posts - a.posts);
   });
 }
 
@@ -372,19 +391,23 @@ export function loadAllPaxStats(
       }
       return stats;
     }
-    const { sheet, pax, post, q } = region.config.attendance;
-    const cols = await columns(region.sheet_id, sheet, { pax, post, q });
-    const table = await querySheet(
-      region.sheet_id,
-      sheet,
-      `select ${cols.pax}, sum(${cols.post}), sum(${cols.q}) group by ${cols.pax}`,
-    );
-    for (const [name, posts, qs] of rows(table))
-      if (name?.trim() && !isPlaceholderPax(name))
-        stats.set(name.trim().toLowerCase(), {
-          posts: Math.round(Number(posts) || 0),
-          qs: Math.round(Number(qs) || 0),
-        });
+    for (const { sheet, pax, post, q } of attendanceTabs(region.config)) {
+      const cols = await columns(region.sheet_id, sheet, { pax, post, q });
+      const table = await querySheet(
+        region.sheet_id,
+        sheet,
+        `select ${cols.pax}, sum(${cols.post}), sum(${cols.q}) group by ${cols.pax}`,
+      );
+      for (const [name, posts, qs] of rows(table))
+        if (name?.trim() && !isPlaceholderPax(name)) {
+          const key = name.trim().toLowerCase();
+          const had = stats.get(key);
+          stats.set(key, {
+            posts: (had?.posts ?? 0) + Math.round(Number(posts) || 0),
+            qs: (had?.qs ?? 0) + Math.round(Number(qs) || 0),
+          });
+        }
+    }
     return stats;
   });
 }
@@ -403,16 +426,20 @@ export function loadPaxStats(region: Region, name: string): Promise<PaxStats> {
       if (error) throw error;
       return { posts: data?.posts ?? 0, qs: data?.qs ?? 0 };
     });
-  const { sheet, pax, post, q } = region.config.attendance;
   return cached(`stats:${region.id}:${name.toLowerCase()}`, async () => {
-    const cols = await columns(region.sheet_id, sheet, { pax, post, q });
-    const table = await querySheet(
-      region.sheet_id,
-      sheet,
-      `select sum(${cols.post}), sum(${cols.q}) where ${cols.pax} = ${quote(name)}`,
-    );
-    const [posts, qs] = rows(table)[0] ?? [];
-    return { posts: Number(posts) || 0, qs: Number(qs) || 0 };
+    const total = { posts: 0, qs: 0 };
+    for (const { sheet, pax, post, q } of attendanceTabs(region.config)) {
+      const cols = await columns(region.sheet_id, sheet, { pax, post, q });
+      const table = await querySheet(
+        region.sheet_id,
+        sheet,
+        `select sum(${cols.post}), sum(${cols.q}) where ${cols.pax} = ${quote(name)}`,
+      );
+      const [posts, qs] = rows(table)[0] ?? [];
+      total.posts += Number(posts) || 0;
+      total.qs += Number(qs) || 0;
+    }
+    return total;
   });
 }
 
@@ -434,15 +461,12 @@ export async function checkRegion(
   const [sites, roster] = await Promise.all([
     loadSites(probe),
     loadRoster(probe),
-    columns(sheetId, config.attendance.sheet, {
-      date: config.attendance.date,
-      ao: config.attendance.ao,
-      pax: config.attendance.pax,
-      post: config.attendance.post,
-      q: config.attendance.q,
-    }),
+    ...attendanceTabs(config).map(({ sheet, ...names }) =>
+      columns(sheetId, sheet, names),
+    ),
   ]);
-  return `Found ${sites.length} active AOs and ${roster.length} PAX, and the attendance columns.`;
+  const tabs = attendanceTabs(config).length;
+  return `Found ${sites.length} active AOs and ${roster.length} PAX, and the attendance columns${tabs > 1 ? ` in all ${tabs} attendance tabs` : ""}.`;
 }
 
 const WEEKDAYS = [
@@ -547,15 +571,19 @@ function lastPostDate(): string {
 /** The most recent post date (YYYY-MM-DD) in the region's attendance records, if any. */
 export function loadLatestPost(region: Region): Promise<string | null> {
   if (region.synced_at) return Promise.resolve(region.latest_post_on ?? null);
-  const { sheet, date } = region.config.attendance;
   return cached(`latest:${region.id}`, async () => {
-    const cols = await columns(region.sheet_id, sheet, { date });
-    const table = await querySheet(
-      region.sheet_id,
-      sheet,
-      `select max(${cols.date}) where ${cols.date} <= date '${lastPostDate()}'`,
-    );
-    return sheetDate(rows(table)[0]?.[0] ?? "");
+    let latest: string | null = null;
+    for (const { sheet, date } of attendanceTabs(region.config)) {
+      const cols = await columns(region.sheet_id, sheet, { date });
+      const table = await querySheet(
+        region.sheet_id,
+        sheet,
+        `select max(${cols.date}) where ${cols.date} <= date '${lastPostDate()}'`,
+      );
+      const day = sheetDate(rows(table)[0]?.[0] ?? "");
+      if (day && (!latest || day > latest)) latest = day;
+    }
+    return latest;
   });
 }
 
