@@ -382,7 +382,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   now where that's quick to tell (e.g. "Dark · Blue", "F3 SacTown", and whether notifications are
   Enabled or Disabled on this device). Tapping a row opens just that
   setting at `/settings?section=…`, with **← Settings** (or back) returning to the list; old
-  `#…` links open their section the same way. The settings: a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **🫧x2** everywhere Rocket says reuse, the copied workout link and the "… 🫧x2'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
+  `#…` links open their section the same way. The settings: a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **🫧x2** everywhere Rocket says reuse, the copied workout link and the "Someone 🫧x2'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
   locked while you have one, and free to choose with no region or one you added), theme, accent color (Red, Teal, Blue, Green, Orange or Violet; saved to the account as `accent`, so it follows you to every device; the first region you choose sets Red for F3 or Teal for FiA, and later region changes leave it alone), the launch
   animation, what Home shows (every section, Trending included, until you choose),
   swipe directions, and **Sharing**: whether new workouts and new backblasts start public or private,
@@ -752,8 +752,14 @@ Notifications** (`push_subscriptions`) and chooses, for all their devices
 | Before your workout starts        | On, 40 minutes before its start time                                   |
 | Write the backblast               | On, 30 minutes after it ends, if its backblast isn't finished          |
 | Finish a draft                    | On, 2 days after it's started; a 2nd (4 days) and 3rd (6 days) are off |
-| Likes and reuses of your workouts | On                                                                     |
+| Likes and reuses of your workouts | On, as they happen (or a daily or weekly summary)                      |
 | A new PAX in your region joins    | On                                                                     |
+
+Likes and reuses never say who: "Someone liked your workout" (or "reused", "🫧x2'd" for FiA)
+with the workout's title. Instead of one each time, a PAX can choose a **daily summary** (6:00pm,
+the day up to then) or a **weekly summary** (Sundays at 6:00pm, the week up to then), like "Your
+workouts got 3 likes and 1 reuse this week" listing each workout's count, sent only when there's
+something to tell (`social.every` in the settings, `dueSummary` in `reminders.ts`).
 
 The day-before reminder ends with the forecast at the AO for the workout's start (`Forecast: 48°F,
 overcast, 60% chance of rain.`), when Rocket knows where the AO is; without it, it goes as before.

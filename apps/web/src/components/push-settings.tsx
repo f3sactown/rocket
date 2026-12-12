@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   normalizeSettings,
   type NotificationSettings,
+  type SocialEvery,
 } from "../../../../supabase/functions/_shared/reminders";
 import {
   currentSubscription,
@@ -294,9 +295,31 @@ export function PushSettings({ userId }: { userId: string }) {
           ))}
           <Row
             label={inTermsOf("Likes and reuses of your workouts", language)}
+            hint="Without saying who."
             on={settings.social.on}
-            onToggle={(on) => change({ ...settings, social: { on } })}
-          />
+            onToggle={(on) =>
+              change({ ...settings, social: { ...settings.social, on } })
+            }
+          >
+            <select
+              aria-label="How often"
+              value={settings.social.every}
+              onChange={(e) =>
+                change({
+                  ...settings,
+                  social: {
+                    ...settings.social,
+                    every: e.target.value as SocialEvery,
+                  },
+                })
+              }
+              className="input w-auto px-2 py-1 text-sm"
+            >
+              <option value="each">As they happen</option>
+              <option value="day">Daily summary, at 6:00pm</option>
+              <option value="week">Weekly summary, Sundays at 6:00pm</option>
+            </select>
+          </Row>
           <Row
             label="A new PAX in your region joins Rocket"
             on={settings.newPax.on}
