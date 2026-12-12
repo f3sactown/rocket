@@ -4,6 +4,9 @@
  * settings defaults in apps/web/src/lib/notification-settings.ts; keep the two in step.
  */
 
+/** How often likes and reuses are told: each as it happens, or summed up daily or weekly. */
+export type SocialEvery = "each" | "day" | "week";
+
 /** Each kind of notification's on/off switch and timing, as saved per user. */
 export interface NotificationSettings {
   /** The day before a workout, at a time of day ("06:00"). */
@@ -14,8 +17,11 @@ export interface NotificationSettings {
   backblast: { on: boolean; minutes: number };
   /** Nudges to finish a draft, each this many days after it was started. */
   drafts: { on: boolean; days: number }[];
-  /** Someone liked or reused one of your workouts. */
-  social: { on: boolean };
+  /**
+   * Someone liked or reused one of your workouts (who isn't said): each one as it happens, or a
+   * summary each evening ("day") or each Sunday evening ("week").
+   */
+  social: { on: boolean; every: SocialEvery };
   /** A new PAX in your region joined Rocket. */
   newPax: { on: boolean };
 }
@@ -29,7 +35,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     { on: false, days: 4 },
     { on: false, days: 6 },
   ],
-  social: { on: true },
+  social: { on: true, every: "each" },
   newPax: { on: true },
 };
 
@@ -68,7 +74,14 @@ export function normalizeSettings(saved: unknown): NotificationSettings {
       on: flag(drafts[i]?.on, nudge.on),
       days: clamp(drafts[i]?.days, 1, 30, nudge.days),
     })),
-    social: { on: flag(s.social?.on, d.social.on) },
+    social: {
+      on: flag(s.social?.on, d.social.on),
+      every: (["each", "day", "week"] as const).includes(
+        s.social?.every as SocialEvery,
+      )
+        ? (s.social!.every as SocialEvery)
+        : d.social.every,
+    },
     newPax: { on: flag(s.newPax?.on, d.newPax.on) },
   };
 }
@@ -309,4 +322,42 @@ export function dueReminders({
     });
   }
   return due;
+}
+
+/** When a summary of likes and reuses goes out: 6:00pm, daily or on Sundays. */
+export const SUMMARY_MINUTES = 18 * 60;
+
+/**
+ * The summary of likes and reuses due now for a PAX who chose a daily or weekly one, if any: it
+ * covers the day (or week) up to 6:00pm in their time zone, on Sundays for a weekly one, and can
+ * go out for an hour after (the check runs every few minutes). `ref` names it so it's sent once.
+ */
+export function dueSummary(
+  now: number,
+  every: SocialEvery,
+  timeZone: string,
+): { ref: string; from: number; to: number } | null {
+  if (every === "each") return null;
+  const today = zonedDate(now, timeZone);
+  const to = zonedTime(today, SUMMARY_MINUTES, timeZone);
+  if (now < to || now >= to + HOUR) return null;
+  const [y, m, d] = today.split("-").map(Number);
+  if (every === "week" && new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() !== 0)
+    return null;
+  const from = zonedTime(
+    addDays(today, every === "week" ? -7 : -1),
+    SUMMARY_MINUTES,
+    timeZone,
+  );
+  return { ref: `${every}:${today}`, from, to };
+}
+
+/** "1 like", "3 likes and 1 reuse": counts as words (FiA says 🫧x2 for reuse). */
+export function countWords(likes: number, reuses: number, fia = false) {
+  const reuse = fia ? "🫧x2" : "reuse";
+  const parts = [
+    likes ? `${likes} ${likes === 1 ? "like" : "likes"}` : "",
+    reuses ? `${reuses} ${reuses === 1 ? reuse : `${reuse}s`}` : "",
+  ].filter(Boolean);
+  return parts.join(" and ");
 }
