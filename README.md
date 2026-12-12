@@ -647,7 +647,8 @@ workouts, and the organization is locked to F3 or FiA. Their profile records the
 (`profiles.region_scope`), so on everyone's workout cards their workouts show the region the
 workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no region's list).
 
-- The sheet must be shared so **anyone with the link can view** it.
+- The sheet must be shared so **anyone with the link can view** it, or, for a sheet that can't be
+  public, with Rocket's Google account (see **Private sheets** below).
 - Each region records which tabs and column headers hold its AOs, roster and attendance, and its
   organization: choosing a region switches the user to its wording and colors. **F3 SacTown** (F3)
   is set up by `supabase/migrations/20261101000000_regions.sql`, **FiA SacTown** (FiA) by
@@ -655,9 +656,10 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
   `supabase/migrations/20261107010000_f3_delta_region.sql`, **F3 DryCreek** (F3) by
   `supabase/migrations/20261108000000_f3_drycreek_region.sql` (its Sites tab has no address
   column, so the AO's Location is used), **F3 Iron Corridor** (F3, the default settings) by
-  `supabase/migrations/20261120000100_f3_iron_corridor_region.sql` and **F3 Plumas Lake** (F3) by
-  `supabase/migrations/20261121000000_f3_plumas_lake_region.sql`. Others are added by admins on the **Admin** page (with a **Check sheet** button that
-  confirms every column exists); Settings only chooses one.
+  `supabase/migrations/20261120000100_f3_iron_corridor_region.sql`, **F3 Plumas Lake** (F3) by
+  `supabase/migrations/20261121000000_f3_plumas_lake_region.sql` and **F3 South Fork** (F3, a
+  private sheet) by `supabase/migrations/20261212000000_f3_south_fork_region.sql`. Others are added by admins on the **Admin** page (with a **Check sheet** button that
+  confirms every column exists, and **Save anyway** for a private sheet it can't read); Settings only chooses one.
 - **Nightly sync:** `.github/workflows/sync-regions.yml` runs `scripts/sync-regions.mjs` every
   night (about 2–3am Pacific, or on demand from the Actions tab). It copies each region's active
   AOs, roster, regulars per AO (last 3 months), all-time totals per PAX and the newest post date
@@ -675,6 +677,27 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
   Settings → API Keys → secret key) alongside the `SUPABASE_URL` variable.
 - Sheets are read with Google's Visualization API (`apps/web/src/lib/sheets.ts` in the app,
   `scripts/sync-regions.mjs` for the sync), so only the rows a query needs are downloaded.
+- **Private sheets:** a sheet that can't be shared with anyone with the link can be shared (view
+  access is enough) with Rocket's Google account (F3 SacTown's Gmail account) instead. Only the nightly
+  sync reads it: it tries each sheet publicly first, then signed in as that account. The app can't
+  read it itself, so the region's AOs, roster and totals appear after its first sync (run **Sync
+  region data** from the Actions tab right after adding it), and signing up with email there
+  takes the name as typed. Set up once:
+  1. In the [Google Cloud console](https://console.cloud.google.com/), signed in as that account,
+     create a project, enable the **Google Sheets API**, and set up the **OAuth consent screen**
+     (External, with the `.../auth/spreadsheets.readonly` scope), then **Publish app** so its
+     sign-in doesn't expire after 7 days (it stays "unverified", which is fine for one account).
+  2. **Credentials → Create credentials → OAuth client ID**, type **Web application**, with the
+     redirect URI `https://developers.google.com/oauthplayground`.
+  3. In the [OAuth Playground](https://developers.google.com/oauthplayground), under ⚙️ tick **Use
+     your own OAuth credentials** and enter the client's ID and secret; authorize the scope
+     `https://www.googleapis.com/auth/spreadsheets.readonly` as that account, then **Exchange
+     authorization code for tokens** and copy the **refresh token**.
+  4. Add the repository **secrets** `GOOGLE_SHEETS_CLIENT_ID`, `GOOGLE_SHEETS_CLIENT_SECRET` and
+     `GOOGLE_SHEETS_REFRESH_TOKEN` (used by both the production and dev syncs).
+
+  If the account's password changes or it loses access, the refresh token stops working and the
+  region's sync error says so; make a new one (step 3) and replace the secret.
 
 ## Exicon library
 

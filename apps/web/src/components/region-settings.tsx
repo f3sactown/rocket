@@ -10,7 +10,7 @@ import {
   type Region,
   type RegionConfig,
 } from "@/lib/regions";
-import { sheetIdFromUrl } from "@/lib/sheets";
+import { NOT_SHARED, sheetIdFromUrl } from "@/lib/sheets";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/client";
 import { allRegionsLanguage, ALL_REGIONS, useLoad } from "@/lib/use-region";
@@ -255,6 +255,9 @@ export function RegionForm({
     null,
   );
   const [busy, setBusy] = useState(false);
+  // The sheet couldn't be read here as it isn't public: it can still be saved for the nightly sync to
+  // read as Rocket's Google account, if the sheet is shared with that.
+  const [isPrivate, setIsPrivate] = useState(false);
   const sheetId = sheetIdFromUrl(sheet);
 
   const update = (section: keyof RegionConfig, key: string, value: string) =>
@@ -266,20 +269,23 @@ export function RegionForm({
   async function check() {
     setBusy(true);
     setStatus(null);
+    setIsPrivate(false);
     try {
       setStatus({ text: await checkRegion(sheetId, config), error: false });
       return true;
     } catch (error) {
-      setStatus({ text: (error as Error).message, error: true });
+      const message = (error as Error).message;
+      setIsPrivate(message === NOT_SHARED);
+      setStatus({ text: message, error: true });
       return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (!(await check())) return;
+  async function save(event: React.FormEvent | null, unchecked = false) {
+    event?.preventDefault();
+    if (!unchecked && !(await check())) return;
     setBusy(true);
     const fields = {
       name: name.trim(),
@@ -315,7 +321,8 @@ export function RegionForm({
         </h3>
         <p className="text-sm text-muted">
           Rocket reads the region&apos;s Google Sheet for AOs, PAX names and
-          attendance. Share the sheet so anyone with the link can view it.
+          attendance. Share the sheet so anyone with the link can view it, or
+          with Rocket&apos;s Google account (read by the nightly sync only).
         </p>
       </div>
       <label className="label flex flex-col gap-1.5">
@@ -424,6 +431,25 @@ export function RegionForm({
         >
           {status.text}
         </p>
+      )}
+      {isPrivate && (
+        <div className="flex flex-col items-start gap-2 rounded-xl border border-line p-3 text-sm text-ink-soft">
+          <p>
+            Shared with Rocket&apos;s Google account instead? Save it anyway:
+            the columns can&apos;t be checked here, and its AOs, roster and
+            totals show after the next nightly sync (or run{" "}
+            <strong>Sync region data</strong> in GitHub Actions). Any problem
+            shows as its sync error.
+          </p>
+          <button
+            type="button"
+            disabled={busy || !name.trim()}
+            onClick={() => void save(null, true)}
+            className="rounded-full border border-line-strong px-4 py-2 font-medium text-ink transition hover:border-accent/60 disabled:opacity-50"
+          >
+            Save anyway
+          </button>
+        </div>
       )}
       <div className="flex flex-wrap gap-3">
         <button

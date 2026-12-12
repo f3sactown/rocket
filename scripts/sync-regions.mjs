@@ -12,7 +12,9 @@
  * place_coordinates. One that can't be found is tried again after 30 days.
  *
  * Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. The sheets must be shared so anyone with the
- * link can view them. SHEETS_BASE overrides the Google address (for tests).
+ * link can view them, or, with GOOGLE_SHEETS_CLIENT_ID, GOOGLE_SHEETS_CLIENT_SECRET and
+ * GOOGLE_SHEETS_REFRESH_TOKEN set, with the Google account they belong to. SHEETS_BASE overrides
+ * the Google address (for tests).
  */
 
 const REGULARS_MONTHS = 3;
@@ -71,6 +73,65 @@ async function supabase(path, body, method, headers = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Optional: a Google account that can view private sheets (one shared with it rather than with
+// anyone who has the link). An OAuth client of a Google Cloud project with the Sheets API on, and a
+// refresh token for that account with the read-only Sheets scope (see "Private sheets" in the README).
+const GOOGLE = {
+  clientId: process.env.GOOGLE_SHEETS_CLIENT_ID?.trim(),
+  clientSecret: process.env.GOOGLE_SHEETS_CLIENT_SECRET?.trim(),
+  refreshToken: process.env.GOOGLE_SHEETS_REFRESH_TOKEN?.trim(),
+};
+const canSignIn = !!(
+  GOOGLE.clientId &&
+  GOOGLE.clientSecret &&
+  GOOGLE.refreshToken
+);
+let accessToken = null;
+
+/** An access token for the Google account, fetched once per run. */
+function googleToken() {
+  accessToken ??= fetch(
+    process.env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: GOOGLE.clientId,
+        client_secret: GOOGLE.clientSecret,
+        refresh_token: GOOGLE.refreshToken,
+        grant_type: "refresh_token",
+      }),
+    },
+  ).then(async (response) => {
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.access_token)
+      throw new Error(
+        `Couldn't sign in to Google to read private sheets (${body.error_description || body.error || response.status}). The refresh token may need making again.`,
+      );
+    return body.access_token;
+  });
+  return accessToken;
+}
+
+/** Sheets that only open signed in, so later queries skip trying them publicly. */
+const privateSheets = new Set();
+
+/** One Visualization API request; the text inside its callback, or null if it can't be read. */
+async function gviz(sheetId, params, token) {
+  const response = await fetch(
+    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params}`,
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+  );
+  const text = await response.text();
+  // A sheet that can't be read answers with Google's sign-in page instead.
+  const marker = "setResponse(";
+  const start = text.indexOf(marker);
+  const end = text.lastIndexOf(")");
+  return response.ok && start >= 0 && end > start
+    ? text.slice(start + marker.length, end)
+    : null;
+}
+
 /** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
 async function query(sheetId, tab, tq) {
   const params = new URLSearchParams({
@@ -79,17 +140,19 @@ async function query(sheetId, tab, tq) {
     sheet: tab,
     tq,
   });
-  const response = await fetch(
-    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params}`,
-  );
-  const text = await response.text();
-  const start = text.indexOf("(");
-  const end = text.lastIndexOf(")");
-  if (!response.ok || start < 0 || end < start)
+  // Public sheets read without signing in; a private one is read as the Google account, if set.
+  let text = privateSheets.has(sheetId) ? null : await gviz(sheetId, params);
+  if (text === null && canSignIn) {
+    text = await gviz(sheetId, params, await googleToken());
+    if (text !== null) privateSheets.add(sheetId);
+  }
+  if (text === null)
     throw new Error(
-      `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
+      canSignIn
+        ? `Couldn't read the "${tab}" tab. Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`
+        : `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
     );
-  const result = JSON.parse(text.slice(start + 1, end));
+  const result = JSON.parse(text);
   if (result.status === "error") {
     const error = result.errors?.[0];
     throw new Error(
