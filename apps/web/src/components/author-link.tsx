@@ -45,11 +45,14 @@ export function regionOf(
 export function AuthorLink({
   name,
   org,
+  region,
   className = "",
   children,
 }: {
   name: string;
   org: Language;
+  /** Their region's name, which tells apart PAX of the same name in two regions. */
+  region?: string | null;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -62,7 +65,7 @@ export function AuthorLink({
     );
   return (
     <Link
-      href={`/pax/profile?name=${encodeURIComponent(name)}&org=${org}`}
+      href={`/pax/profile?name=${encodeURIComponent(name)}&org=${org}${region ? `&region=${encodeURIComponent(region)}` : ""}`}
       title={`${name}'s profile`}
       className={className}
     >
@@ -96,6 +99,7 @@ export function TitleMeta({
             <AuthorLink
               name={author.name}
               org={author.org}
+              region={author.region}
               className="font-medium text-ink underline decoration-accent/70 decoration-2 underline-offset-4 hover:decoration-accent"
             />
           </span>
