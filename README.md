@@ -679,7 +679,9 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
   `scripts/sync-regions.mjs` for the sync), so only the rows a query needs are downloaded.
 - **Private sheets:** a sheet that can't be shared with anyone with the link can be shared (view
   access is enough) with Rocket's Google account (F3 SacTown's Gmail account) instead. Only the nightly
-  sync reads it: it tries each sheet publicly first, then signed in as that account. The app can't
+  sync reads it: it tries each sheet publicly first, then signed in as that account, reading
+  the tabs it needs whole with the Sheets API (the Visualization API won't take the sign-in) and
+  running its queries on them itself (`runQuery`). The app can't
   read it itself, so the region's AOs, roster and totals appear after its first sync (run **Sync
   region data** from the Actions tab right after adding it), and signing up with email there
   takes the name as typed. Set up once:

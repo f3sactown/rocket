@@ -115,74 +115,20 @@ function googleToken() {
 
 /** Sheets that only open signed in, so later queries skip trying them publicly. */
 const privateSheets = new Set();
+const SHEETS_API = process.env.SHEETS_API || "https://sheets.googleapis.com";
 
-/** One Visualization API request; the text inside its callback, or null if it can't be read. */
-async function gviz(sheetId, params, token, tokenInUrl = false) {
-  const search = new URLSearchParams(params);
-  if (token && tokenInUrl) search.set("access_token", token);
+/** One Visualization API request (public sheets); its result, or null if it can't be read. */
+async function gviz(sheetId, params) {
   const response = await fetch(
-    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${search}`,
-    token && !tokenInUrl
-      ? { headers: { Authorization: `Bearer ${token}` } }
-      : undefined,
+    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params}`,
   );
   const text = await response.text();
-  if (token && !text.includes("setResponse("))
-    console.log(
-      `Signed-in read (${tokenInUrl ? "token in address" : "token in header"}) answered ${response.status} from ${new URL(response.url).host}.`,
-    );
   // A sheet that can't be read answers with Google's sign-in page instead.
   const marker = "setResponse(";
   const start = text.indexOf(marker);
   const end = text.lastIndexOf(")");
-  return response.ok && start >= 0 && end > start
-    ? text.slice(start + marker.length, end)
-    : null;
-}
-
-/**
- * What the Sheets API says about the Google account's access to a sheet, for the error when it
- * can't be read: its tabs if it can open it, else Google's reason.
- */
-async function sheetAccess(sheetId) {
-  try {
-    const response = await fetch(
-      `${process.env.SHEETS_API || "https://sheets.googleapis.com"}/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
-      { headers: { Authorization: `Bearer ${await googleToken()}` } },
-    );
-    const body = await response.json().catch(() => ({}));
-    if (response.ok)
-      return ` (the Google account can open it; its tabs: ${(body.sheets ?? []).map((t) => t.properties.title).join(", ")})`;
-    return ` (Google says: ${body.error?.message || response.status})`;
-  } catch (error) {
-    return ` (${error.message})`;
-  }
-}
-
-/** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
-async function query(sheetId, tab, tq) {
-  const params = new URLSearchParams({
-    tqx: "out:json",
-    headers: "1",
-    sheet: tab,
-    tq,
-  });
-  // Public sheets read without signing in; a private one is read as the Google account, if set.
-  let text = privateSheets.has(sheetId) ? null : await gviz(sheetId, params);
-  if (text === null && canSignIn) {
-    const token = await googleToken();
-    text =
-      (await gviz(sheetId, params, token)) ??
-      (await gviz(sheetId, params, token, true));
-    if (text !== null) privateSheets.add(sheetId);
-  }
-  if (text === null)
-    throw new Error(
-      canSignIn
-        ? `Couldn't read the "${tab}" tab${await sheetAccess(sheetId)}. Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`
-        : `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
-    );
-  const result = JSON.parse(text);
+  if (!response.ok || start < 0 || end < start) return null;
+  const result = JSON.parse(text.slice(start + marker.length, end));
   if (result.status === "error") {
     const error = result.errors?.[0];
     throw new Error(
@@ -197,6 +143,193 @@ async function query(sheetId, tab, tq) {
       ),
     ),
   };
+}
+
+/** A column's letters (A, B … Z, AA …) for its position from 0. */
+function columnLetter(index) {
+  let letters = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  return letters;
+}
+
+const tabs = new Map();
+
+/**
+ * A whole tab of a private sheet, read signed in with the Sheets API (Google's Visualization API
+ * won't take the sign-in): its header row as columns, then its rows, as shown in the sheet.
+ */
+function privateTab(sheetId, tab) {
+  const key = `${sheetId}\u0000${tab}`;
+  if (!tabs.has(key))
+    tabs.set(
+      key,
+      (async () => {
+        const range = encodeURIComponent(`'${tab.replace(/'/g, "''")}'`);
+        const response = await fetch(
+          `${SHEETS_API}/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?majorDimension=ROWS`,
+          { headers: { Authorization: `Bearer ${await googleToken()}` } },
+        );
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok)
+          throw new Error(
+            `Couldn't read the "${tab}" tab as the Google account (${body.error?.message || response.status}). Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`,
+          );
+        const [header = [], ...rows] = body.values ?? [];
+        const width = Math.max(header.length, ...rows.map((r) => r.length));
+        return {
+          cols: Array.from({ length: width }, (_, i) => ({
+            id: columnLetter(i),
+            label: String(header[i] ?? ""),
+          })),
+          rows: rows.map((row) =>
+            Array.from({ length: width }, (_, i) => row[i] ?? ""),
+          ),
+        };
+      })(),
+    );
+  const promise = tabs.get(key);
+  promise.catch(() => tabs.delete(key));
+  return promise;
+}
+
+/** A cell as YYYY-MM-DD if it's a date as the sheet shows it (e.g. 12/1/2026), else null. */
+function cellDate(value) {
+  const shown = String(value ?? "").trim();
+  let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(shown);
+  if (match)
+    return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+  match = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/.exec(shown);
+  if (match) {
+    const year = match[3].length === 2 ? `20${match[3]}` : match[3];
+    return `${year}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}`;
+  }
+  const parsed = /[a-z]/i.test(shown) ? new Date(shown) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) return null;
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Runs the few Visualization API queries the sync makes on a tab read whole: `select` of columns
+ * and count/sum/max of them, `where` dates are compared (joined by `and`), `group by`, `limit`.
+ * The result is shaped like the Visualization API's, dates as "Date(2026,9,31)".
+ */
+export function runQuery(table, tq) {
+  const match =
+    /^select (.+?)(?: where (.+?))?(?: group by (.+?))?(?: limit (\d+))?$/i.exec(
+      tq.trim(),
+    );
+  if (!match)
+    throw new Error(`Can't run the query "${tq}" on a private sheet.`);
+  const index = (id) => {
+    const i = table.cols.findIndex((c) => c.id === id);
+    if (i < 0) throw new Error(`No column ${id} in the query "${tq}".`);
+    return i;
+  };
+  const items =
+    match[1].trim() === "*"
+      ? table.cols.map((c) => ({ column: index(c.id) }))
+      : match[1].split(",").map((item) => {
+          const fn = /^(count|sum|max)\((\w+)\)$/i.exec(item.trim());
+          return fn
+            ? { fn: fn[1].toLowerCase(), column: index(fn[2]) }
+            : { column: index(item.trim()) };
+        });
+  const filters = (match[2] ? match[2].split(/ and /i) : []).map((part) => {
+    const f = /^(\w+) (>=|<=|>|<|=) date '(\d{4}-\d{2}-\d{2})'$/.exec(
+      part.trim(),
+    );
+    if (!f) throw new Error(`Can't run the query "${tq}" on a private sheet.`);
+    return { column: index(f[1]), op: f[2], date: f[3] };
+  });
+  const passes = (row) =>
+    filters.every(({ column, op, date }) => {
+      const value = cellDate(row[column]);
+      if (!value) return false;
+      if (op === ">=") return value >= date;
+      if (op === "<=") return value <= date;
+      if (op === ">") return value > date;
+      if (op === "<") return value < date;
+      return value === date;
+    });
+  let rows = table.rows.filter(passes);
+  const cols = items.map(({ column }) => table.cols[column]);
+  const limit = match[4] === undefined ? Infinity : Number(match[4]);
+  const empty = (value) => String(value ?? "").trim() === "";
+
+  if (!items.some((item) => item.fn)) {
+    // A blank row isn't a row.
+    rows = rows.filter((row) =>
+      items.some(({ column }) => !empty(row[column])),
+    );
+    return {
+      cols,
+      rows: rows
+        .slice(0, limit)
+        .map((row) => items.map(({ column }) => row[column])),
+    };
+  }
+
+  const groupBy = match[3]
+    ? match[3].split(",").map((id) => index(id.trim()))
+    : [];
+  const groups = new Map();
+  for (const row of rows) {
+    if (groupBy.length && groupBy.every((column) => empty(row[column])))
+      continue;
+    const key = JSON.stringify(groupBy.map((column) => row[column]));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  if (!groupBy.length && !groups.size) groups.set("[]", []);
+  const aggregate = ({ fn, column }, group) => {
+    const values = group.map((row) => row[column]).filter((v) => !empty(v));
+    if (fn === "count") return values.length;
+    if (fn === "sum")
+      return values.reduce(
+        (total, v) => total + (Number(String(v).replace(/,/g, "")) || 0),
+        0,
+      );
+    const dates = values.map(cellDate);
+    if (dates.length && dates.every(Boolean)) {
+      const [y, m, d] = dates.sort().at(-1).split("-").map(Number);
+      return `Date(${y},${m - 1},${d})`;
+    }
+    const numbers = values.map(Number).filter((n) => !Number.isNaN(n));
+    return numbers.length ? Math.max(...numbers) : "";
+  };
+  return {
+    cols,
+    rows: [...groups.values()]
+      .slice(0, limit)
+      .map((group) =>
+        items.map((item) =>
+          item.fn ? aggregate(item, group) : group[0][item.column],
+        ),
+      ),
+  };
+}
+
+/** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
+async function query(sheetId, tab, tq) {
+  const params = new URLSearchParams({
+    tqx: "out:json",
+    headers: "1",
+    sheet: tab,
+    tq,
+  });
+  // Public sheets read without signing in; a private one is read as the Google account, if set.
+  const result = privateSheets.has(sheetId)
+    ? null
+    : await gviz(sheetId, params);
+  if (result) return result;
+  if (!canSignIn)
+    throw new Error(
+      `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
+    );
+  const table = await privateTab(sheetId, tab);
+  privateSheets.add(sheetId);
+  return runQuery(table, tq);
 }
 
 const text = (value) => String(value ?? "").trim();
