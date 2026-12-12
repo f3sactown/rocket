@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { WorkoutCards } from "@/components/workout-card";
-import { loadAllPax, loadPaxWorkouts } from "@/lib/pax";
+import { findPax, loadAllPax, loadPaxWorkouts, paxHref } from "@/lib/pax";
 import { regionColors } from "@/lib/regions";
 import { useLoad } from "@/lib/use-region";
 import type { ListItem } from "@/lib/backblast-list";
@@ -33,19 +33,27 @@ export default function PaxProfilePage() {
 function PaxProfile({ user }: { user: CurrentUser }) {
   const terms = termsFor(user.language);
   const params = useSearchParams();
-  const name = params.get("name") ?? "";
   // The same name in F3 and FiA is two different PAX.
   const org: Language = params.get("org") === "fia" ? "fia" : "f3";
   const all = useLoad(loadAllPax, []);
-  const workouts = useLoad(name ? () => loadPaxWorkouts(name, org) : null, [
-    name,
-    org,
-  ]);
+  const entry =
+    all.value &&
+    findPax(all.value, {
+      key: params.get("key"),
+      name: params.get("name"),
+      org,
+      region: params.get("region"),
+    });
+  const name = entry?.name ?? params.get("name") ?? "";
+  const accounts = entry?.accountIds.join(",") ?? "";
+  const workouts = useLoad(
+    all.value
+      ? () => loadPaxWorkouts(accounts ? accounts.split(",") : [])
+      : null,
+    [accounts, !!all.value],
+  );
   const [statsOverride, setStatsOverride] = useState<Map<string, WorkoutStats>>(
     new Map(),
-  );
-  const entry = all.value?.pax.find(
-    (p) => p.org === org && p.name.toLowerCase() === name.trim().toLowerCase(),
   );
   const colors = useMemo(
     () => regionColors(all.value?.regions ?? []),
@@ -184,7 +192,7 @@ function PaxProfile({ user }: { user: CurrentUser }) {
           <Group
             title="All workouts"
             count={workouts.value.workouts.length}
-            href={`/pax/list?kind=workouts&name=${encodeURIComponent(name)}&org=${org}`}
+            href={`/pax/list?kind=workouts&${entry ? paxHref(entry).split("?")[1] : `name=${encodeURIComponent(name)}&org=${org}`}`}
           >
             {workouts.value.workouts.length ? (
               <WorkoutCards
@@ -201,7 +209,7 @@ function PaxProfile({ user }: { user: CurrentUser }) {
           <Group
             title="All backblasts"
             count={workouts.value.backblasts.length}
-            href={`/pax/list?kind=backblasts&name=${encodeURIComponent(name)}&org=${org}`}
+            href={`/pax/list?kind=backblasts&${entry ? paxHref(entry).split("?")[1] : `name=${encodeURIComponent(name)}&org=${org}`}`}
           >
             {workouts.value.backblasts.length ? (
               <BackblastTiles backblasts={workouts.value.backblasts} />
@@ -215,7 +223,7 @@ function PaxProfile({ user }: { user: CurrentUser }) {
       {entry && (
         <div className="flex justify-center">
           <ShareLinkButton
-            path={`/pax/profile/?name=${encodeURIComponent(entry.name)}&org=${org}`}
+            path={paxHref(entry).replace("/pax/profile?", "/pax/profile/?")}
           />
         </div>
       )}

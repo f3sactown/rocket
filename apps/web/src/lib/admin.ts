@@ -203,6 +203,12 @@ export function describe(entry: LogEntry): string {
         : `Changed the region ${entry.target}`;
     case "region_removed":
       return `Removed the region ${entry.target}${typeof d.people === "number" ? ` (${d.people} ${d.people === 1 ? "person" : "people"} left without a region)` : ""}`;
+    case "pax_merged":
+      return `Merged the PAX ${entry.target.replace(" / ", " and ")}`;
+    case "pax_kept_apart":
+      return `Marked ${entry.target.replace(" / ", " and ")} as different PAX`;
+    case "pax_merge_removed":
+      return `Removed the PAX merge of ${entry.target.replace(" / ", " and ")}`;
     default:
       return `${entry.action} ${entry.target}`;
   }

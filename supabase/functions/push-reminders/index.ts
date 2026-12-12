@@ -472,7 +472,7 @@ async function newPax(
         ref: pax.id,
         title: `${pax.name.trim()} joined Rocket`,
         body: `New in ${region.name}. Say hello at the next workout.`,
-        url: `pax/profile/?name=${encodeURIComponent(pax.name.trim())}&org=${region.language}`,
+        url: `pax/profile/?name=${encodeURIComponent(pax.name.trim())}&org=${region.language}&region=${encodeURIComponent(region.name)}`,
       });
     }
   }

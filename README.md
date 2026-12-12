@@ -134,13 +134,19 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   last dismissed it (the last two weeks, the first time), with their region, each linking to their
   profile. Dismissing it is saved to the account; it comes back when someone new signs up.
   The regions show as mini tiles in each region's color with the posts and Qs there.
-  A name with one of the same organization's regions in parentheses, like "Baby Shark (Dry
+  Who's who (`buildPaxGraph` in `@rocket/core`): each name on a region's roster is a PAX of that
+  region. A name with one of the same organization's regions in parentheses, like "Baby Shark (Dry
   Creek)" on F3 SacTown's roster, is the same PAX as "Baby Shark" of F3 DryCreek: one tile, with
-  both regions' posts and Qs (spaces, case and the F3 or FiA prefix don't matter). Likewise
-  "Atlas (DR)" (Down Range) is the same PAX as "Atlas". An F3 PAX is never merged with a FiA one.
+  both regions' posts and Qs (spaces, case and the F3 or FiA prefix don't matter); a roster with
+  both "Casper" and "Casper (South Fork)" lists two different PAX. "Atlas (DR)" (Down Range) is
+  the same PAX as the one Atlas there is; when several regions have an Atlas it stays "Atlas (DR)"
+  until an admin says which. The same name in two regions is two PAX (two tiles, told apart by
+  their regions) until an admin merges them on the Admin page. An F3 PAX is never merged with a FiA one.
+  Profile links name the PAX (`?key=`, or a name with its region), so each opens the right one.
   The same name in F3 and in FiA is two different PAX, each with their own tile, profile and
-  numbers; likes, reuses and workouts come from the Rocket account of that name in the same
-  organization (or one with no region, which can't be told apart).
+  numbers; likes, reuses and workouts come from their Rocket account: the one of that name in
+  their region, else the only PAX of that name in the account's organization (an account matching
+  none, or several, is listed on its own).
 - **Backblasts** are made from a finished workout with **Create backblast**, or from **New
   backblast**, which lists your finished workouts (archived ones too) that don't have a backblast yet to
   pick from, or starts one without a workout. Only a workout's Q writes its backblast, so other
@@ -324,7 +330,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   which deletes their account and everything they made, not for yourself or another admin),
   **Regions** (each with its color as on the Exicon and PAX pages; add, change and remove them, with how
   many people have each and its last sync; a removed region's people are asked to choose one
-  again, their workouts and backblasts untouched) and **Activity** (every admin change, who made
+  again, their workouts and backblasts untouched), **PAX name merges** (the possible matches:
+  the same name in two regions of one organization, or a "(DR)" name with several PAX it could
+  be, each with their regions, posts and Qs, answered **Same PAX: merge** or **Different PAX**;
+  **Rescan** looks again; **Merge two PAX** picks any two by name, for the same person under
+  different names; and the **Merged** and **Kept apart** answers, each with **Remove**, kept in
+  `pax_merges`) and **Activity** (every admin change, who made
   it and when, `admin_log`). Admins are the `admins` table; the database checks every change
   (`is_admin`, `admin_people`, `admin_set_name`, `admin_set_region`, `admin_set_admin`,
   `admin_remove_user`, `admin_export_user`, `admin_import_user`; only

@@ -258,6 +258,7 @@ function WorkoutDetail({ user }: { user: CurrentUser }) {
               <AuthorLink
                 name={result.originalAuthor.name}
                 org={orgOf(result.originalAuthor) ?? user.language}
+                region={regionOf(result.originalAuthor)}
                 className="font-medium text-ink underline decoration-accent/70 decoration-2 underline-offset-4 hover:decoration-accent"
               />
             ) : (

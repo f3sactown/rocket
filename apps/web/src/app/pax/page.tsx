@@ -8,7 +8,7 @@ import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { Highlight } from "@/components/highlight";
 import { HeartIcon, ReuseIcon } from "@/components/icons";
 import { SourceChips } from "@/components/source-chips";
-import { loadAllPax, loadNewPax, type PaxEntry } from "@/lib/pax";
+import { loadAllPax, loadNewPax, paxHref, type PaxEntry } from "@/lib/pax";
 import { regionColors } from "@/lib/regions";
 import { createClient } from "@/lib/supabase/client";
 import { useLoad } from "@/lib/use-region";
@@ -173,10 +173,10 @@ function Pax({ user }: { user: CurrentUser }) {
           <p className="px-1 text-xs text-muted">{results.length} PAX</p>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
             {listed.map((p) => (
-              <li key={`${p.org}:${p.name}`} className="min-w-0">
+              <li key={p.key} className="min-w-0">
                 <Link
                   data-tour={p === featured ? "pax-tile" : undefined}
-                  href={`/pax/profile?name=${encodeURIComponent(p.name)}&org=${p.org}`}
+                  href={paxHref(p)}
                   className="panel flex h-full flex-col gap-1.5 p-2 transition-colors hover:border-accent/40 sm:gap-2 sm:p-3"
                 >
                   <span className="text-sm font-medium break-words text-ink sm:text-base">
@@ -313,7 +313,7 @@ function NewOnRocket({ user }: { user: CurrentUser }) {
         {list.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/pax/profile?name=${encodeURIComponent(p.name)}&org=${p.org ?? user.language}`}
+              href={`/pax/profile?name=${encodeURIComponent(p.name)}&org=${p.org ?? user.language}${p.region ? `&region=${encodeURIComponent(p.region)}` : ""}`}
               className="flex flex-col rounded-xl border border-line px-3 py-1.5 transition-colors hover:border-accent/60"
             >
               <span className="text-sm font-medium text-ink">{p.name}</span>
