@@ -117,12 +117,20 @@ function googleToken() {
 const privateSheets = new Set();
 
 /** One Visualization API request; the text inside its callback, or null if it can't be read. */
-async function gviz(sheetId, params, token) {
+async function gviz(sheetId, params, token, tokenInUrl = false) {
+  const search = new URLSearchParams(params);
+  if (token && tokenInUrl) search.set("access_token", token);
   const response = await fetch(
-    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params}`,
-    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+    `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${search}`,
+    token && !tokenInUrl
+      ? { headers: { Authorization: `Bearer ${token}` } }
+      : undefined,
   );
   const text = await response.text();
+  if (token && !text.includes("setResponse("))
+    console.log(
+      `Signed-in read (${tokenInUrl ? "token in address" : "token in header"}) answered ${response.status} from ${new URL(response.url).host}.`,
+    );
   // A sheet that can't be read answers with Google's sign-in page instead.
   const marker = "setResponse(";
   const start = text.indexOf(marker);
@@ -130,6 +138,25 @@ async function gviz(sheetId, params, token) {
   return response.ok && start >= 0 && end > start
     ? text.slice(start + marker.length, end)
     : null;
+}
+
+/**
+ * What the Sheets API says about the Google account's access to a sheet, for the error when it
+ * can't be read: its tabs if it can open it, else Google's reason.
+ */
+async function sheetAccess(sheetId) {
+  try {
+    const response = await fetch(
+      `${process.env.SHEETS_API || "https://sheets.googleapis.com"}/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets.properties.title`,
+      { headers: { Authorization: `Bearer ${await googleToken()}` } },
+    );
+    const body = await response.json().catch(() => ({}));
+    if (response.ok)
+      return ` (the Google account can open it; its tabs: ${(body.sheets ?? []).map((t) => t.properties.title).join(", ")})`;
+    return ` (Google says: ${body.error?.message || response.status})`;
+  } catch (error) {
+    return ` (${error.message})`;
+  }
 }
 
 /** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
@@ -143,13 +170,16 @@ async function query(sheetId, tab, tq) {
   // Public sheets read without signing in; a private one is read as the Google account, if set.
   let text = privateSheets.has(sheetId) ? null : await gviz(sheetId, params);
   if (text === null && canSignIn) {
-    text = await gviz(sheetId, params, await googleToken());
+    const token = await googleToken();
+    text =
+      (await gviz(sheetId, params, token)) ??
+      (await gviz(sheetId, params, token, true));
     if (text !== null) privateSheets.add(sheetId);
   }
   if (text === null)
     throw new Error(
       canSignIn
-        ? `Couldn't read the "${tab}" tab. Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`
+        ? `Couldn't read the "${tab}" tab${await sheetAccess(sheetId)}. Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`
         : `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
     );
   const result = JSON.parse(text);
