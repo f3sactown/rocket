@@ -376,6 +376,13 @@ function unique(items, key) {
   return [...seen.values()];
 }
 
+/** A region's attendance tabs: its main one, then any more (each with its own column names). */
+function attendanceTabs(config) {
+  return [config.attendance, ...(config.moreAttendance ?? [])].filter((a) =>
+    a?.sheet?.trim(),
+  );
+}
+
 async function readRegion({ sheet_id: id, config }) {
   // AOs (sites), leaving out retired ones.
   const { sheet: sitesTab, ...siteNames } = config.sites;
@@ -431,57 +438,65 @@ async function readRegion({ sheet_id: id, config }) {
     (r) => r.name.toLowerCase(),
   );
 
-  // Attendance: regulars per AO recently, and all-time totals per PAX (summed by Google).
-  const a = config.attendance;
-  const att = await columns(id, a.sheet, {
-    date: a.date,
-    ao: a.ao,
-    pax: a.pax,
-    post: a.post,
-    q: a.q,
-  });
+  // Attendance: regulars per AO recently, and all-time totals per PAX (summed by Google), added up
+  // over the region's attendance tab and any more it has (e.g. one for earlier years).
   const since = new Date();
   since.setMonth(since.getMonth() - REGULARS_MONTHS);
-  const regulars = unique(
-    (
+  const regularsBy = new Map();
+  const statsBy = new Map();
+  let latestPostOn = null;
+  for (const a of attendanceTabs(config)) {
+    const att = await columns(id, a.sheet, {
+      date: a.date,
+      ao: a.ao,
+      pax: a.pax,
+      post: a.post,
+      q: a.q,
+    });
+    for (const row of (
       await query(
         id,
         a.sheet,
         `select ${att.ao}, ${att.pax}, count(${att.pax}) where ${att.date} >= date '${since.toISOString().slice(0, 10)}' and ${att.date} <= date '${lastPostDate()}' group by ${att.ao}, ${att.pax}`,
       )
-    ).rows
-      .map((row) => ({
-        ao: text(row[0]),
-        pax: text(row[1]),
-        posts: Number(row[2]) || 0,
-      }))
-      .filter((r) => r.ao && r.pax && !isPlaceholderPax(r.pax)),
-    (r) => `${r.ao}\u0000${r.pax}`,
-  );
-  const stats = unique(
-    (
+    ).rows) {
+      const ao = text(row[0]);
+      const pax = text(row[1]);
+      if (!ao || !pax || isPlaceholderPax(pax)) continue;
+      const key = `${ao}\u0000${pax}`;
+      const r = regularsBy.get(key) ?? { ao, pax, posts: 0 };
+      r.posts += Number(row[2]) || 0;
+      regularsBy.set(key, r);
+    }
+    for (const row of (
       await query(
         id,
         a.sheet,
         `select ${att.pax}, sum(${att.post}), sum(${att.q}) group by ${att.pax}`,
       )
-    ).rows
-      .map((row) => ({
-        pax: text(row[0]),
-        posts: Math.round(Number(row[1]) || 0),
-        qs: Math.round(Number(row[2]) || 0),
-      }))
-      .filter((s) => s.pax && !isPlaceholderPax(s.pax)),
-    (s) => s.pax,
-  );
-
-  // The newest post date, to show how current the sheet is (a note dated in the future isn't one).
-  const latest = await query(
-    id,
-    a.sheet,
-    `select max(${att.date}) where ${att.date} <= date '${lastPostDate()}'`,
-  );
-  const latestPostOn = sheetDate(latest.rows[0]?.[0]);
+    ).rows) {
+      const pax = text(row[0]);
+      if (!pax || isPlaceholderPax(pax)) continue;
+      const s = statsBy.get(pax) ?? { pax, posts: 0, qs: 0 };
+      s.posts += Math.round(Number(row[1]) || 0);
+      s.qs += Math.round(Number(row[2]) || 0);
+      statsBy.set(pax, s);
+    }
+    // The newest post date, to show how current the sheet is (a note dated in the future isn't one).
+    const latest = sheetDate(
+      (
+        await query(
+          id,
+          a.sheet,
+          `select max(${att.date}) where ${att.date} <= date '${lastPostDate()}'`,
+        )
+      ).rows[0]?.[0],
+    );
+    if (latest && (!latestPostOn || latest > latestPostOn))
+      latestPostOn = latest;
+  }
+  const regulars = [...regularsBy.values()];
+  const stats = [...statsBy.values()];
 
   return {
     places,
