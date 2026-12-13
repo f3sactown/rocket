@@ -18,6 +18,7 @@ import {
   useIsAdmin,
   type Person,
 } from "@/lib/admin";
+import { loadAllPax, resetPax, type PaxData, type PaxEntry } from "@/lib/pax";
 import { loadRegions, regionColors, type Region } from "@/lib/regions";
 import { createClient } from "@/lib/supabase/client";
 import { useLoad } from "@/lib/use-region";
@@ -79,6 +80,7 @@ function Admin({ user }: { user: CurrentUser }) {
         onLogged={noted}
       />
       <Regions changes={changes} onChange={changed} />
+      <PaxMerges onChange={changed} />
       <Log changes={changes + logged} />
     </section>
   );
@@ -655,5 +657,315 @@ function Log({ changes }: { changes: number }) {
         ))}
       </ul>
     </Section>
+  );
+}
+
+/** A node key ("regionId:name") as its region and name. */
+function splitNode(node: string): { region: string; name: string } {
+  const at = node.indexOf(":");
+  return { region: node.slice(0, at), name: node.slice(at + 1) };
+}
+
+/** The pair of nodes to record a decision on: ones with the same name if there are any. */
+function nodePair(a: PaxEntry, b: PaxEntry): [string, string] {
+  const name = (n: string) => splitNode(n).name.replace(/ \(dr\)$/, "");
+  for (const x of a.nodes)
+    for (const y of b.nodes) if (name(x) === name(y)) return [x, y];
+  return [a.nodes[0]!, b.nodes[0]!];
+}
+
+/** One PAX for an admin to look at: their name, regions and posts there. */
+function PaxSummary({ pax }: { pax: PaxEntry }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="font-medium break-words text-ink">{pax.name}</span>
+      <span className="text-xs text-muted">
+        {pax.regions
+          .map((r) => `${r.name}: ${r.posts} posts, ${r.qs} Qs`)
+          .join(" · ") || "No posts"}
+        {pax.onRocket ? " · On Rocket" : ""}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Who's the same PAX across regions: the same name in two regions isn't taken to be one person
+ * until an admin says so. Lists the possible matches to answer (found again with Rescan), a way
+ * to merge any two PAX, and the merges and "different" answers made, each removable.
+ */
+function PaxMerges({ onChange }: { onChange: () => void }) {
+  const [scan, setScan] = useState(0);
+  const data = useLoad(() => loadAllPax(), [scan]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<[PaxEntry | null, PaxEntry | null]>([
+    null,
+    null,
+  ]);
+
+  const reload = () => {
+    resetPax();
+    setScan((n) => n + 1);
+  };
+
+  async function decide(a: PaxEntry, b: PaxEntry, same: boolean) {
+    const [x, y] = nodePair(a, b).sort();
+    const first = splitNode(x!);
+    const second = splitNode(y!);
+    setBusy(true);
+    setError(null);
+    const { error } = await createClient().from("pax_merges").upsert(
+      {
+        region_a: first.region,
+        name_a: first.name,
+        region_b: second.region,
+        name_b: second.name,
+        same,
+      },
+      { onConflict: "region_a,name_a,region_b,name_b" },
+    );
+    setBusy(false);
+    if (error) return setError(error.message);
+    setPicked([null, null]);
+    reload();
+    onChange();
+  }
+
+  async function remove(id: string) {
+    setBusy(true);
+    setError(null);
+    const { error } = await createClient()
+      .from("pax_merges")
+      .delete()
+      .eq("id", id);
+    setBusy(false);
+    if (error) return setError(error.message);
+    reload();
+    onChange();
+  }
+
+  const value = data.value;
+  const merged = value?.merges.filter((m) => m.same) ?? [];
+  const apart = value?.merges.filter((m) => !m.same) ?? [];
+
+  return (
+    <Section
+      title="PAX name merges"
+      hint="The same name in two regions isn't taken to be one PAX until you say so. “Casper (SacTown)” on another region's roster is always SacTown's Casper, and “Casper (DR)” is the only Casper there is (when there's more than one, it's asked here)."
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={busy || data.loading}
+          onClick={reload}
+          className={button}
+        >
+          {data.loading ? "Scanning…" : "Rescan"}
+        </button>
+        {value && (
+          <span className="text-sm text-muted">
+            {value.candidates.length
+              ? `${value.candidates.length} possible ${value.candidates.length === 1 ? "match" : "matches"}`
+              : "No possible matches"}
+          </span>
+        )}
+      </div>
+      {(data.error || error) && (
+        <p className="text-sm text-accent">{data.error || error}</p>
+      )}
+
+      {!!value?.candidates.length && (
+        <ul className="flex flex-col divide-y divide-line">
+          {value.candidates.map(({ a, b }) => (
+            <li key={`${a.key}|${b.key}`} className="flex flex-col gap-2 py-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <PaxSummary pax={a} />
+                <PaxSummary pax={b} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => decide(a, b, true)}
+                  className={button}
+                >
+                  Same PAX: merge
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => decide(a, b, false)}
+                  className={button}
+                >
+                  Different PAX
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {value && (
+        <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+          <h3 className="text-sm font-semibold text-ink">Merge two PAX</h3>
+          <p className="text-xs text-muted">
+            For the same person under different names (or in two regions):
+            choose both, and they become one PAX.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {([0, 1] as const).map((i) => (
+              <PaxPicker
+                key={i}
+                label={i === 0 ? "First PAX" : "Second PAX"}
+                data={value}
+                picked={picked[i]}
+                exclude={picked[1 - i]}
+                onPick={(p) =>
+                  setPicked((was) => (i === 0 ? [p, was[1]] : [was[0], p]))
+                }
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={
+              busy ||
+              !picked[0] ||
+              !picked[1] ||
+              picked[0].org !== picked[1].org
+            }
+            onClick={() => decide(picked[0]!, picked[1]!, true)}
+            className={`${button} self-start`}
+          >
+            Merge
+          </button>
+          {picked[0] && picked[1] && picked[0].org !== picked[1].org && (
+            <p className="text-xs text-accent">
+              An F3 PAX can&apos;t be merged with a FiA one.
+            </p>
+          )}
+        </div>
+      )}
+
+      {value &&
+        [
+          { title: "Merged", list: merged, sign: "=" },
+          { title: "Kept apart", list: apart, sign: "≠" },
+        ].map(
+          ({ title, list, sign }) =>
+            !!list.length && (
+              <div key={title} className="flex flex-col gap-1">
+                <h3 className="text-sm font-semibold text-ink">
+                  {title}{" "}
+                  <span className="font-normal text-muted">{list.length}</span>
+                </h3>
+                <ul className="flex flex-col divide-y divide-line">
+                  {list.map((m) => (
+                    <li
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 py-2 text-sm"
+                    >
+                      <span className="min-w-0 text-ink-soft">
+                        {nodeLabel(value, m.regionA, m.nameA)} {sign}{" "}
+                        {nodeLabel(value, m.regionB, m.nameB)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => remove(m.id)}
+                        className="link shrink-0 text-sm"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+        )}
+    </Section>
+  );
+}
+
+/** "Casper (F3 SacTown)": a PAX's name as listed and their region. */
+function nodeLabel(data: PaxData, regionId: string, name: string): string {
+  const region =
+    data.regions.find((r) => r.id === regionId)?.name ?? "a removed region";
+  const shown = data.nodeNames.get(`${regionId}:${name}`) ?? name;
+  return `${shown} (${region})`;
+}
+
+/** Finds a PAX on the rosters by name, to merge. */
+function PaxPicker({
+  label,
+  data,
+  picked,
+  exclude,
+  onPick,
+}: {
+  label: string;
+  data: PaxData;
+  picked: PaxEntry | null;
+  exclude: PaxEntry | null;
+  onPick: (pax: PaxEntry | null) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const matches = q
+    ? data.pax
+        .filter(
+          (p) =>
+            p.nodes.length &&
+            p !== exclude &&
+            (p.name.toLowerCase().includes(q) ||
+              p.nodes.some((n) => splitNode(n).name.includes(q))),
+        )
+        .slice(0, 8)
+    : [];
+  if (picked)
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span className="label text-xs">{label}</span>
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-accent/60 p-2">
+          <PaxSummary pax={picked} />
+          <button
+            type="button"
+            onClick={() => onPick(null)}
+            className="link shrink-0 text-sm"
+          >
+            Change
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <label className="label flex flex-col gap-1.5 text-xs">
+      {label}
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search by name"
+        className="input text-sm"
+      />
+      {matches.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+          {matches.map((p) => (
+            <li key={p.key}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(p);
+                  setQuery("");
+                }}
+                className="w-full p-2 text-left font-normal hover:bg-accent-soft"
+              >
+                <PaxSummary pax={p} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </label>
   );
 }

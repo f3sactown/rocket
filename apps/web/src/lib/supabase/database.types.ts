@@ -395,6 +395,30 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["admin_log"]["Insert"]>;
         Relationships: [];
       };
+      pax_merges: {
+        Row: {
+          id: string;
+          region_a: string;
+          name_a: string;
+          region_b: string;
+          name_b: string;
+          same: boolean;
+          decided_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          region_a: string;
+          name_a: string;
+          region_b: string;
+          name_b: string;
+          same: boolean;
+          decided_by?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["pax_merges"]["Insert"]>;
+        Relationships: [];
+      };
       place_coordinates: {
         Row: {
           address: string;

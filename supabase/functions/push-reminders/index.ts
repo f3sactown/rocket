@@ -2,7 +2,7 @@
 // the push_notifications migration) to send what's due:
 //   - workout reminders for the Q: the day before, before it starts, and for its backblast after;
 //   - nudges to finish a draft;
-//   - someone liked or reused your workout;
+//   - someone liked or reused your workout (not saying who), as it happens or summed up daily or weekly;
 //   - a new PAX in your region joined Rocket.
 // Each goes out once (notification_log). The app also calls it for the public key ("key") and to
 // send a test to the signed-in user's devices ("test").
@@ -14,7 +14,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import webpush from "npm:web-push@3.6.7";
 import {
   addDays,
+  countWords,
   dueReminders,
+  dueSummary,
   normalizeSettings,
   type Notice,
   type ReminderDraft,
@@ -283,27 +285,35 @@ async function addForecasts(
   }
 }
 
-type Prefs = Map<string, { settings: ReturnType<typeof normalizeSettings> }>;
+type Prefs = Map<
+  string,
+  { settings: ReturnType<typeof normalizeSettings>; timeZone: string }
+>;
 
-async function names(ids: string[]): Promise<Map<string, string>> {
-  if (!ids.length) return new Map();
-  const { data, error } = await db
-    .from("profiles")
-    .select("id, name")
-    .in("id", ids);
-  fail(error);
-  return new Map((data ?? []).map((p) => [p.id, p.name?.trim() || "A PAX"]));
-}
-
-/** Likes and reuses of someone's workouts in the last hour, by other PAX. */
+/**
+ * Likes and reuses of someone's workouts by other PAX, without saying who: each one in the last
+ * hour, for those who want them as they happen, or a daily or weekly summary when it's due.
+ */
 async function social(
   users: string[],
   prefs: Prefs,
   now: number,
 ): Promise<Outgoing[]> {
   const wanted = users.filter((u) => prefs.get(u)!.settings.social.on);
-  if (!wanted.length) return [];
-  const since = new Date(now - HOUR).toISOString();
+  const each = new Set(
+    wanted.filter((u) => prefs.get(u)!.settings.social.every === "each"),
+  );
+  const summaries = new Map(
+    wanted.flatMap((u) => {
+      const { settings, timeZone } = prefs.get(u)!;
+      const due = dueSummary(now, settings.social.every, timeZone);
+      return due ? [[u, due] as const] : [];
+    }),
+  );
+  if (!each.size && !summaries.size) return [];
+  const since = new Date(
+    Math.min(now - HOUR, ...[...summaries.values()].map((d) => d.from)),
+  ).toISOString();
   const [likes, reuses] = await Promise.all([
     db
       .from("workout_likes")
@@ -311,7 +321,7 @@ async function social(
       .gte("created_at", since),
     db
       .from("workouts")
-      .select("id, author_id, reused_from")
+      .select("id, author_id, reused_from, created_at")
       .not("reused_from", "is", null)
       .gte("created_at", since),
   ]);
@@ -326,13 +336,9 @@ async function social(
     .from("workouts")
     .select("id, author_id, title")
     .in("id", [...new Set(targets)])
-    .in("author_id", wanted);
+    .in("author_id", [...each, ...summaries.keys()]);
   fail(error);
   const byId = new Map((originals ?? []).map((w) => [w.id, w]));
-  const people = await names([
-    ...(likes.data ?? []).map((l) => l.user_id),
-    ...(reuses.data ?? []).map((r) => r.author_id),
-  ]);
   // A FiA PAX gets FiA's words ("🫧x2'd" for "reused"), by their region (or "all FiA regions").
   const { data: owners } = await db
     .from("profiles")
@@ -349,29 +355,78 @@ async function social(
       )
       .map((o) => o.id),
   );
+  // Every like and reuse, on whose workout and when (your own don't count).
+  const events = [
+    ...(likes.data ?? []).map((l) => ({
+      kind: "like" as const,
+      workout: byId.get(l.workout_id),
+      by: l.user_id,
+      at: Date.parse(l.created_at),
+      ref: `${l.workout_id}:${l.user_id}`,
+    })),
+    ...(reuses.data ?? []).map((r) => ({
+      kind: "reuse" as const,
+      workout: byId.get(r.reused_from as string),
+      by: r.author_id,
+      at: Date.parse(r.created_at),
+      ref: r.id,
+    })),
+  ].filter((e) => e.workout && e.workout.author_id !== e.by);
+
   const out: Outgoing[] = [];
-  for (const like of likes.data ?? []) {
-    const w = byId.get(like.workout_id);
-    if (!w || w.author_id === like.user_id) continue;
+  for (const e of events) {
+    const w = e.workout!;
+    if (!each.has(w.author_id) || e.at < now - HOUR) continue;
+    const reused = fia.has(w.author_id) ? "🫧x2'd" : "reused";
     out.push({
       user_id: w.author_id,
-      kind: "like",
-      ref: `${like.workout_id}:${like.user_id}`,
-      title: `${people.get(like.user_id) ?? "A PAX"} liked your workout`,
+      kind: e.kind,
+      ref: e.ref,
+      title:
+        e.kind === "like"
+          ? "Someone liked your workout"
+          : `Someone ${reused} your workout`,
       body: w.title?.trim() || "Untitled workout",
       url: `workout/?id=${w.id}`,
     });
   }
-  for (const reuse of reuses.data ?? []) {
-    const w = byId.get(reuse.reused_from as string);
-    if (!w || w.author_id === reuse.author_id) continue;
+  for (const [user, due] of summaries) {
+    const counts = new Map<
+      string,
+      { title: string; likes: number; reuses: number }
+    >();
+    for (const e of events) {
+      const w = e.workout!;
+      if (w.author_id !== user || e.at < due.from || e.at >= due.to) continue;
+      const c = counts.get(w.id) ?? {
+        title: w.title?.trim() || "Untitled workout",
+        likes: 0,
+        reuses: 0,
+      };
+      if (e.kind === "like") c.likes++;
+      else c.reuses++;
+      counts.set(w.id, c);
+    }
+    if (!counts.size) continue;
+    const isFia = fia.has(user);
+    const list = [...counts.values()].sort(
+      (a, b) => b.likes + b.reuses - (a.likes + a.reuses),
+    );
+    const total = countWords(
+      list.reduce((n, c) => n + c.likes, 0),
+      list.reduce((n, c) => n + c.reuses, 0),
+      isFia,
+    );
+    const ids = [...counts.keys()];
     out.push({
-      user_id: w.author_id,
-      kind: "reuse",
-      ref: reuse.id,
-      title: `${people.get(reuse.author_id) ?? "A PAX"} ${fia.has(w.author_id) ? "🫧x2'd" : "reused"} your workout`,
-      body: w.title?.trim() || "Untitled workout",
-      url: `workout/?id=${w.id}`,
+      user_id: user,
+      kind: "social_summary",
+      ref: due.ref,
+      title: `Your workouts got ${total} ${due.ref.startsWith("week") ? "this week" : "today"}`,
+      body: list
+        .map((c) => `${c.title}: ${countWords(c.likes, c.reuses, isFia)}`)
+        .join(". "),
+      url: ids.length === 1 ? `workout/?id=${ids[0]}` : "workouts/",
     });
   }
   return out;
@@ -417,7 +472,7 @@ async function newPax(
         ref: pax.id,
         title: `${pax.name.trim()} joined Rocket`,
         body: `New in ${region.name}. Say hello at the next workout.`,
-        url: `pax/profile/?name=${encodeURIComponent(pax.name.trim())}&org=${region.language}`,
+        url: `pax/profile/?name=${encodeURIComponent(pax.name.trim())}&org=${region.language}&region=${encodeURIComponent(region.name)}`,
       });
     }
   }

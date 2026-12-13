@@ -134,13 +134,19 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   last dismissed it (the last two weeks, the first time), with their region, each linking to their
   profile. Dismissing it is saved to the account; it comes back when someone new signs up.
   The regions show as mini tiles in each region's color with the posts and Qs there.
-  A name with one of the same organization's regions in parentheses, like "Baby Shark (Dry
+  Who's who (`buildPaxGraph` in `@rocket/core`): each name on a region's roster is a PAX of that
+  region. A name with one of the same organization's regions in parentheses, like "Baby Shark (Dry
   Creek)" on F3 SacTown's roster, is the same PAX as "Baby Shark" of F3 DryCreek: one tile, with
-  both regions' posts and Qs (spaces, case and the F3 or FiA prefix don't matter). Likewise
-  "Atlas (DR)" (Down Range) is the same PAX as "Atlas". An F3 PAX is never merged with a FiA one.
+  both regions' posts and Qs (spaces, case and the F3 or FiA prefix don't matter); a roster with
+  both "Casper" and "Casper (South Fork)" lists two different PAX. "Atlas (DR)" (Down Range) is
+  the same PAX as the one Atlas there is; when several regions have an Atlas it stays "Atlas (DR)"
+  until an admin says which. The same name in two regions is two PAX (two tiles, told apart by
+  their regions) until an admin merges them on the Admin page. An F3 PAX is never merged with a FiA one.
+  Profile links name the PAX (`?key=`, or a name with its region), so each opens the right one.
   The same name in F3 and in FiA is two different PAX, each with their own tile, profile and
-  numbers; likes, reuses and workouts come from the Rocket account of that name in the same
-  organization (or one with no region, which can't be told apart).
+  numbers; likes, reuses and workouts come from their Rocket account: the one of that name in
+  their region, else the only PAX of that name in the account's organization (an account matching
+  none, or several, is listed on its own).
 - **Backblasts** are made from a finished workout with **Create backblast**, or from **New
   backblast**, which lists your finished workouts (archived ones too) that don't have a backblast yet to
   pick from, or starts one without a workout. Only a workout's Q writes its backblast, so other
@@ -324,7 +330,12 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   which deletes their account and everything they made, not for yourself or another admin),
   **Regions** (each with its color as on the Exicon and PAX pages; add, change and remove them, with how
   many people have each and its last sync; a removed region's people are asked to choose one
-  again, their workouts and backblasts untouched) and **Activity** (every admin change, who made
+  again, their workouts and backblasts untouched), **PAX name merges** (the possible matches:
+  the same name in two regions of one organization, or a "(DR)" name with several PAX it could
+  be, each with their regions, posts and Qs, answered **Same PAX: merge** or **Different PAX**;
+  **Rescan** looks again; **Merge two PAX** picks any two by name, for the same person under
+  different names; and the **Merged** and **Kept apart** answers, each with **Remove**, kept in
+  `pax_merges`) and **Activity** (every admin change, who made
   it and when, `admin_log`). Admins are the `admins` table; the database checks every change
   (`is_admin`, `admin_people`, `admin_set_name`, `admin_set_region`, `admin_set_admin`,
   `admin_remove_user`, `admin_export_user`, `admin_import_user`; only
@@ -382,7 +393,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   now where that's quick to tell (e.g. "Dark · Blue", "F3 SacTown", and whether notifications are
   Enabled or Disabled on this device). Tapping a row opens just that
   setting at `/settings?section=…`, with **← Settings** (or back) returning to the list; old
-  `#…` links open their section the same way. The settings: a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **🫧x2** everywhere Rocket says reuse, the copied workout link and the "… 🫧x2'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
+  `#…` links open their section the same way. The settings: a **Display name** in Profile (`display_name` in the account; Home's "Hey, …" only; it starts as and defaults back to your name, and the note under it shows your name in the database, which it doesn't change: that one's set at sign-up), region (right below the profile), email, password, organization (F3 or FiA, which also sets the app's words: Warm-o-rama, The Thang, Coffeeteria and Reuse, or Warm-up, The Workout, CoFiA and **🫧x2** everywhere Rocket says reuse, the copied workout link and the "Someone 🫧x2'd your workout" notification included (`termsFor` and `inTermsOf` in `@rocket/core`); set by a shared region, so it's
   locked while you have one, and free to choose with no region or one you added), theme, accent color (Red, Teal, Blue, Green, Orange or Violet; saved to the account as `accent`, so it follows you to every device; the first region you choose sets Red for F3 or Teal for FiA, and later region changes leave it alone), the launch
   animation, what Home shows (every section, Trending included, until you choose),
   swipe directions, and **Sharing**: whether new workouts and new backblasts start public or private,
@@ -647,17 +658,21 @@ workouts, and the organization is locked to F3 or FiA. Their profile records the
 (`profiles.region_scope`), so on everyone's workout cards their workouts show the region the
 workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no region's list).
 
-- The sheet must be shared so **anyone with the link can view** it.
+- The sheet must be shared so **anyone with the link can view** it, or, for a sheet that can't be
+  public, with Rocket's Google account (see **Private sheets** below).
 - Each region records which tabs and column headers hold its AOs, roster and attendance, and its
-  organization: choosing a region switches the user to its wording and colors. **F3 SacTown** (F3)
+  organization (a region whose attendance is split over several tabs, e.g. earlier years kept apart,
+  lists the others under **+ Add another attendance tab**, each with its own column names
+  (`moreAttendance`); posts, Qs, regulars and the latest post add up over all of them): choosing a region switches the user to its wording and colors. **F3 SacTown** (F3)
   is set up by `supabase/migrations/20261101000000_regions.sql`, **FiA SacTown** (FiA) by
   `supabase/migrations/20261105020000_fia_sactown_region.sql`, **F3 Delta** (F3) by
   `supabase/migrations/20261107010000_f3_delta_region.sql`, **F3 DryCreek** (F3) by
   `supabase/migrations/20261108000000_f3_drycreek_region.sql` (its Sites tab has no address
   column, so the AO's Location is used), **F3 Iron Corridor** (F3, the default settings) by
-  `supabase/migrations/20261120000100_f3_iron_corridor_region.sql` and **F3 Plumas Lake** (F3) by
-  `supabase/migrations/20261121000000_f3_plumas_lake_region.sql`. Others are added by admins on the **Admin** page (with a **Check sheet** button that
-  confirms every column exists); Settings only chooses one.
+  `supabase/migrations/20261120000100_f3_iron_corridor_region.sql`, **F3 Plumas Lake** (F3) by
+  `supabase/migrations/20261121000000_f3_plumas_lake_region.sql` and **F3 South Fork** (F3, a
+  private sheet) by `supabase/migrations/20261212000000_f3_south_fork_region.sql`. Others are added by admins on the **Admin** page (with a **Check sheet** button that
+  confirms every column exists, and **Save anyway** for a private sheet it can't read); Settings only chooses one.
 - **Nightly sync:** `.github/workflows/sync-regions.yml` runs `scripts/sync-regions.mjs` every
   night (about 2–3am Pacific, or on demand from the Actions tab). It copies each region's active
   AOs, roster, regulars per AO (last 3 months), all-time totals per PAX and the newest post date
@@ -675,6 +690,29 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
   Settings → API Keys → secret key) alongside the `SUPABASE_URL` variable.
 - Sheets are read with Google's Visualization API (`apps/web/src/lib/sheets.ts` in the app,
   `scripts/sync-regions.mjs` for the sync), so only the rows a query needs are downloaded.
+- **Private sheets:** a sheet that can't be shared with anyone with the link can be shared (view
+  access is enough) with Rocket's Google account (F3 SacTown's Gmail account) instead. Only the nightly
+  sync reads it: it tries each sheet publicly first, then signed in as that account, reading
+  the tabs it needs whole with the Sheets API (the Visualization API won't take the sign-in) and
+  running its queries on them itself (`runQuery`). The app can't
+  read it itself, so the region's AOs, roster and totals appear after its first sync (run **Sync
+  region data** from the Actions tab right after adding it), and signing up with email there
+  takes the name as typed. Set up once:
+  1. In the [Google Cloud console](https://console.cloud.google.com/), signed in as that account,
+     create a project, enable the **Google Sheets API**, and set up the **OAuth consent screen**
+     (External, with the `.../auth/spreadsheets.readonly` scope), then **Publish app** so its
+     sign-in doesn't expire after 7 days (it stays "unverified", which is fine for one account).
+  2. **Credentials → Create credentials → OAuth client ID**, type **Web application**, with the
+     redirect URI `https://developers.google.com/oauthplayground`.
+  3. In the [OAuth Playground](https://developers.google.com/oauthplayground), under ⚙️ tick **Use
+     your own OAuth credentials** and enter the client's ID and secret; authorize the scope
+     `https://www.googleapis.com/auth/spreadsheets.readonly` as that account, then **Exchange
+     authorization code for tokens** and copy the **refresh token**.
+  4. Add the repository **secrets** `GOOGLE_SHEETS_CLIENT_ID`, `GOOGLE_SHEETS_CLIENT_SECRET` and
+     `GOOGLE_SHEETS_REFRESH_TOKEN` (used by both the production and dev syncs).
+
+  If the account's password changes or it loses access, the refresh token stops working and the
+  region's sync error says so; make a new one (step 3) and replace the secret.
 
 ## Exicon library
 
@@ -727,8 +765,14 @@ Notifications** (`push_subscriptions`) and chooses, for all their devices
 | Before your workout starts        | On, 40 minutes before its start time                                   |
 | Write the backblast               | On, 30 minutes after it ends, if its backblast isn't finished          |
 | Finish a draft                    | On, 2 days after it's started; a 2nd (4 days) and 3rd (6 days) are off |
-| Likes and reuses of your workouts | On                                                                     |
+| Likes and reuses of your workouts | On, as they happen (or a daily or weekly summary)                      |
 | A new PAX in your region joins    | On                                                                     |
+
+Likes and reuses never say who: "Someone liked your workout" (or "reused", "🫧x2'd" for FiA)
+with the workout's title. Instead of one each time, a PAX can choose a **daily summary** (6:00pm,
+the day up to then) or a **weekly summary** (Sundays at 6:00pm, the week up to then), like "Your
+workouts got 3 likes and 1 reuse this week" listing each workout's count, sent only when there's
+something to tell (`social.every` in the settings, `dueSummary` in `reminders.ts`).
 
 The day-before reminder ends with the forecast at the AO for the workout's start (`Forecast: 48°F,
 overcast, 60% chance of rain.`), when Rocket knows where the AO is; without it, it goes as before.

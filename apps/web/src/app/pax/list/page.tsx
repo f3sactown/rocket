@@ -7,7 +7,7 @@ import { Suspense, useMemo, useState } from "react";
 import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { BackblastList } from "@/components/backblast-list";
 import { WorkoutCards } from "@/components/workout-card";
-import { loadPaxWorkouts } from "@/lib/pax";
+import { findPax, loadAllPax, loadPaxWorkouts, paxHref } from "@/lib/pax";
 import { useLoad } from "@/lib/use-region";
 import type { WorkoutStats } from "@/lib/workout-social";
 
@@ -29,13 +29,25 @@ export default function PaxListPage() {
  */
 function PaxList({ user }: { user: CurrentUser }) {
   const params = useSearchParams();
-  const name = params.get("name") ?? "";
   const org: Language = params.get("org") === "fia" ? "fia" : "f3";
   const kind = params.get("kind") === "backblasts" ? "backblasts" : "workouts";
-  const data = useLoad(name ? () => loadPaxWorkouts(name, org) : null, [
-    name,
-    org,
-  ]);
+  const all = useLoad(loadAllPax, []);
+  const entry =
+    all.value &&
+    findPax(all.value, {
+      key: params.get("key"),
+      name: params.get("name"),
+      org,
+      region: params.get("region"),
+    });
+  const name = entry?.name ?? params.get("name") ?? "";
+  const accounts = entry?.accountIds.join(",") ?? "";
+  const data = useLoad(
+    all.value
+      ? () => loadPaxWorkouts(accounts ? accounts.split(",") : [])
+      : null,
+    [accounts, !!all.value],
+  );
   const [statsOverride, setStatsOverride] = useState<Map<string, WorkoutStats>>(
     new Map(),
   );
@@ -44,7 +56,9 @@ function PaxList({ user }: { user: CurrentUser }) {
     [data.value, statsOverride],
   );
   const items = data.value?.[kind] ?? [];
-  const profile = `/pax/profile?name=${encodeURIComponent(name)}&org=${org}`;
+  const profile = entry
+    ? paxHref(entry)
+    : `/pax/profile?name=${encodeURIComponent(name)}&org=${org}`;
 
   return (
     <section className="card">

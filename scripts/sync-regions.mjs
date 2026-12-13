@@ -12,7 +12,9 @@
  * place_coordinates. One that can't be found is tried again after 30 days.
  *
  * Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. The sheets must be shared so anyone with the
- * link can view them. SHEETS_BASE overrides the Google address (for tests).
+ * link can view them, or, with GOOGLE_SHEETS_CLIENT_ID, GOOGLE_SHEETS_CLIENT_SECRET and
+ * GOOGLE_SHEETS_REFRESH_TOKEN set, with the Google account they belong to. SHEETS_BASE overrides
+ * the Google address (for tests).
  */
 
 const REGULARS_MONTHS = 3;
@@ -71,25 +73,62 @@ async function supabase(path, body, method, headers = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
-async function query(sheetId, tab, tq) {
-  const params = new URLSearchParams({
-    tqx: "out:json",
-    headers: "1",
-    sheet: tab,
-    tq,
+// Optional: a Google account that can view private sheets (one shared with it rather than with
+// anyone who has the link). An OAuth client of a Google Cloud project with the Sheets API on, and a
+// refresh token for that account with the read-only Sheets scope (see "Private sheets" in the README).
+const GOOGLE = {
+  clientId: process.env.GOOGLE_SHEETS_CLIENT_ID?.trim(),
+  clientSecret: process.env.GOOGLE_SHEETS_CLIENT_SECRET?.trim(),
+  refreshToken: process.env.GOOGLE_SHEETS_REFRESH_TOKEN?.trim(),
+};
+const canSignIn = !!(
+  GOOGLE.clientId &&
+  GOOGLE.clientSecret &&
+  GOOGLE.refreshToken
+);
+let accessToken = null;
+
+/** An access token for the Google account, fetched once per run. */
+function googleToken() {
+  accessToken ??= fetch(
+    process.env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: GOOGLE.clientId,
+        client_secret: GOOGLE.clientSecret,
+        refresh_token: GOOGLE.refreshToken,
+        grant_type: "refresh_token",
+      }),
+    },
+  ).then(async (response) => {
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.access_token)
+      throw new Error(
+        `Couldn't sign in to Google to read private sheets (${body.error_description || body.error || response.status}). The refresh token may need making again.`,
+      );
+    return body.access_token;
   });
+  return accessToken;
+}
+
+/** Sheets that only open signed in, so later queries skip trying them publicly. */
+const privateSheets = new Set();
+const SHEETS_API = process.env.SHEETS_API || "https://sheets.googleapis.com";
+
+/** One Visualization API request (public sheets); its result, or null if it can't be read. */
+async function gviz(sheetId, params) {
   const response = await fetch(
     `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params}`,
   );
   const text = await response.text();
-  const start = text.indexOf("(");
+  // A sheet that can't be read answers with Google's sign-in page instead.
+  const marker = "setResponse(";
+  const start = text.indexOf(marker);
   const end = text.lastIndexOf(")");
-  if (!response.ok || start < 0 || end < start)
-    throw new Error(
-      `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
-    );
-  const result = JSON.parse(text.slice(start + 1, end));
+  if (!response.ok || start < 0 || end < start) return null;
+  const result = JSON.parse(text.slice(start + marker.length, end));
   if (result.status === "error") {
     const error = result.errors?.[0];
     throw new Error(
@@ -104,6 +143,193 @@ async function query(sheetId, tab, tq) {
       ),
     ),
   };
+}
+
+/** A column's letters (A, B … Z, AA …) for its position from 0. */
+function columnLetter(index) {
+  let letters = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  return letters;
+}
+
+const tabs = new Map();
+
+/**
+ * A whole tab of a private sheet, read signed in with the Sheets API (Google's Visualization API
+ * won't take the sign-in): its header row as columns, then its rows, as shown in the sheet.
+ */
+function privateTab(sheetId, tab) {
+  const key = `${sheetId}\u0000${tab}`;
+  if (!tabs.has(key))
+    tabs.set(
+      key,
+      (async () => {
+        const range = encodeURIComponent(`'${tab.replace(/'/g, "''")}'`);
+        const response = await fetch(
+          `${SHEETS_API}/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?majorDimension=ROWS`,
+          { headers: { Authorization: `Bearer ${await googleToken()}` } },
+        );
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok)
+          throw new Error(
+            `Couldn't read the "${tab}" tab as the Google account (${body.error?.message || response.status}). Share the sheet so anyone with the link can view it, or with the Google account Rocket reads private sheets as.`,
+          );
+        const [header = [], ...rows] = body.values ?? [];
+        const width = Math.max(header.length, ...rows.map((r) => r.length));
+        return {
+          cols: Array.from({ length: width }, (_, i) => ({
+            id: columnLetter(i),
+            label: String(header[i] ?? ""),
+          })),
+          rows: rows.map((row) =>
+            Array.from({ length: width }, (_, i) => row[i] ?? ""),
+          ),
+        };
+      })(),
+    );
+  const promise = tabs.get(key);
+  promise.catch(() => tabs.delete(key));
+  return promise;
+}
+
+/** A cell as YYYY-MM-DD if it's a date as the sheet shows it (e.g. 12/1/2026), else null. */
+function cellDate(value) {
+  const shown = String(value ?? "").trim();
+  let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(shown);
+  if (match)
+    return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+  match = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/.exec(shown);
+  if (match) {
+    const year = match[3].length === 2 ? `20${match[3]}` : match[3];
+    return `${year}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}`;
+  }
+  const parsed = /[a-z]/i.test(shown) ? new Date(shown) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) return null;
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Runs the few Visualization API queries the sync makes on a tab read whole: `select` of columns
+ * and count/sum/max of them, `where` dates are compared (joined by `and`), `group by`, `limit`.
+ * The result is shaped like the Visualization API's, dates as "Date(2026,9,31)".
+ */
+export function runQuery(table, tq) {
+  const match =
+    /^select (.+?)(?: where (.+?))?(?: group by (.+?))?(?: limit (\d+))?$/i.exec(
+      tq.trim(),
+    );
+  if (!match)
+    throw new Error(`Can't run the query "${tq}" on a private sheet.`);
+  const index = (id) => {
+    const i = table.cols.findIndex((c) => c.id === id);
+    if (i < 0) throw new Error(`No column ${id} in the query "${tq}".`);
+    return i;
+  };
+  const items =
+    match[1].trim() === "*"
+      ? table.cols.map((c) => ({ column: index(c.id) }))
+      : match[1].split(",").map((item) => {
+          const fn = /^(count|sum|max)\((\w+)\)$/i.exec(item.trim());
+          return fn
+            ? { fn: fn[1].toLowerCase(), column: index(fn[2]) }
+            : { column: index(item.trim()) };
+        });
+  const filters = (match[2] ? match[2].split(/ and /i) : []).map((part) => {
+    const f = /^(\w+) (>=|<=|>|<|=) date '(\d{4}-\d{2}-\d{2})'$/.exec(
+      part.trim(),
+    );
+    if (!f) throw new Error(`Can't run the query "${tq}" on a private sheet.`);
+    return { column: index(f[1]), op: f[2], date: f[3] };
+  });
+  const passes = (row) =>
+    filters.every(({ column, op, date }) => {
+      const value = cellDate(row[column]);
+      if (!value) return false;
+      if (op === ">=") return value >= date;
+      if (op === "<=") return value <= date;
+      if (op === ">") return value > date;
+      if (op === "<") return value < date;
+      return value === date;
+    });
+  let rows = table.rows.filter(passes);
+  const cols = items.map(({ column }) => table.cols[column]);
+  const limit = match[4] === undefined ? Infinity : Number(match[4]);
+  const empty = (value) => String(value ?? "").trim() === "";
+
+  if (!items.some((item) => item.fn)) {
+    // A blank row isn't a row.
+    rows = rows.filter((row) =>
+      items.some(({ column }) => !empty(row[column])),
+    );
+    return {
+      cols,
+      rows: rows
+        .slice(0, limit)
+        .map((row) => items.map(({ column }) => row[column])),
+    };
+  }
+
+  const groupBy = match[3]
+    ? match[3].split(",").map((id) => index(id.trim()))
+    : [];
+  const groups = new Map();
+  for (const row of rows) {
+    if (groupBy.length && groupBy.every((column) => empty(row[column])))
+      continue;
+    const key = JSON.stringify(groupBy.map((column) => row[column]));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  if (!groupBy.length && !groups.size) groups.set("[]", []);
+  const aggregate = ({ fn, column }, group) => {
+    const values = group.map((row) => row[column]).filter((v) => !empty(v));
+    if (fn === "count") return values.length;
+    if (fn === "sum")
+      return values.reduce(
+        (total, v) => total + (Number(String(v).replace(/,/g, "")) || 0),
+        0,
+      );
+    const dates = values.map(cellDate);
+    if (dates.length && dates.every(Boolean)) {
+      const [y, m, d] = dates.sort().at(-1).split("-").map(Number);
+      return `Date(${y},${m - 1},${d})`;
+    }
+    const numbers = values.map(Number).filter((n) => !Number.isNaN(n));
+    return numbers.length ? Math.max(...numbers) : "";
+  };
+  return {
+    cols,
+    rows: [...groups.values()]
+      .slice(0, limit)
+      .map((group) =>
+        items.map((item) =>
+          item.fn ? aggregate(item, group) : group[0][item.column],
+        ),
+      ),
+  };
+}
+
+/** Runs a Visualization API query against one tab and returns { cols, rows } of plain values. */
+async function query(sheetId, tab, tq) {
+  const params = new URLSearchParams({
+    tqx: "out:json",
+    headers: "1",
+    sheet: tab,
+    tq,
+  });
+  // Public sheets read without signing in; a private one is read as the Google account, if set.
+  const result = privateSheets.has(sheetId)
+    ? null
+    : await gviz(sheetId, params);
+  if (result) return result;
+  if (!canSignIn)
+    throw new Error(
+      `Couldn't read the "${tab}" tab. Make sure the sheet is shared so anyone with the link can view it.`,
+    );
+  const table = await privateTab(sheetId, tab);
+  privateSheets.add(sheetId);
+  return runQuery(table, tq);
 }
 
 const text = (value) => String(value ?? "").trim();
@@ -148,6 +374,13 @@ function unique(items, key) {
   const seen = new Map();
   for (const item of items) if (!seen.has(key(item))) seen.set(key(item), item);
   return [...seen.values()];
+}
+
+/** A region's attendance tabs: its main one, then any more (each with its own column names). */
+function attendanceTabs(config) {
+  return [config.attendance, ...(config.moreAttendance ?? [])].filter((a) =>
+    a?.sheet?.trim(),
+  );
 }
 
 async function readRegion({ sheet_id: id, config }) {
@@ -205,57 +438,65 @@ async function readRegion({ sheet_id: id, config }) {
     (r) => r.name.toLowerCase(),
   );
 
-  // Attendance: regulars per AO recently, and all-time totals per PAX (summed by Google).
-  const a = config.attendance;
-  const att = await columns(id, a.sheet, {
-    date: a.date,
-    ao: a.ao,
-    pax: a.pax,
-    post: a.post,
-    q: a.q,
-  });
+  // Attendance: regulars per AO recently, and all-time totals per PAX (summed by Google), added up
+  // over the region's attendance tab and any more it has (e.g. one for earlier years).
   const since = new Date();
   since.setMonth(since.getMonth() - REGULARS_MONTHS);
-  const regulars = unique(
-    (
+  const regularsBy = new Map();
+  const statsBy = new Map();
+  let latestPostOn = null;
+  for (const a of attendanceTabs(config)) {
+    const att = await columns(id, a.sheet, {
+      date: a.date,
+      ao: a.ao,
+      pax: a.pax,
+      post: a.post,
+      q: a.q,
+    });
+    for (const row of (
       await query(
         id,
         a.sheet,
         `select ${att.ao}, ${att.pax}, count(${att.pax}) where ${att.date} >= date '${since.toISOString().slice(0, 10)}' and ${att.date} <= date '${lastPostDate()}' group by ${att.ao}, ${att.pax}`,
       )
-    ).rows
-      .map((row) => ({
-        ao: text(row[0]),
-        pax: text(row[1]),
-        posts: Number(row[2]) || 0,
-      }))
-      .filter((r) => r.ao && r.pax && !isPlaceholderPax(r.pax)),
-    (r) => `${r.ao}\u0000${r.pax}`,
-  );
-  const stats = unique(
-    (
+    ).rows) {
+      const ao = text(row[0]);
+      const pax = text(row[1]);
+      if (!ao || !pax || isPlaceholderPax(pax)) continue;
+      const key = `${ao}\u0000${pax}`;
+      const r = regularsBy.get(key) ?? { ao, pax, posts: 0 };
+      r.posts += Number(row[2]) || 0;
+      regularsBy.set(key, r);
+    }
+    for (const row of (
       await query(
         id,
         a.sheet,
         `select ${att.pax}, sum(${att.post}), sum(${att.q}) group by ${att.pax}`,
       )
-    ).rows
-      .map((row) => ({
-        pax: text(row[0]),
-        posts: Math.round(Number(row[1]) || 0),
-        qs: Math.round(Number(row[2]) || 0),
-      }))
-      .filter((s) => s.pax && !isPlaceholderPax(s.pax)),
-    (s) => s.pax,
-  );
-
-  // The newest post date, to show how current the sheet is (a note dated in the future isn't one).
-  const latest = await query(
-    id,
-    a.sheet,
-    `select max(${att.date}) where ${att.date} <= date '${lastPostDate()}'`,
-  );
-  const latestPostOn = sheetDate(latest.rows[0]?.[0]);
+    ).rows) {
+      const pax = text(row[0]);
+      if (!pax || isPlaceholderPax(pax)) continue;
+      const s = statsBy.get(pax) ?? { pax, posts: 0, qs: 0 };
+      s.posts += Math.round(Number(row[1]) || 0);
+      s.qs += Math.round(Number(row[2]) || 0);
+      statsBy.set(pax, s);
+    }
+    // The newest post date, to show how current the sheet is (a note dated in the future isn't one).
+    const latest = sheetDate(
+      (
+        await query(
+          id,
+          a.sheet,
+          `select max(${att.date}) where ${att.date} <= date '${lastPostDate()}'`,
+        )
+      ).rows[0]?.[0],
+    );
+    if (latest && (!latestPostOn || latest > latestPostOn))
+      latestPostOn = latest;
+  }
+  const regulars = [...regularsBy.values()];
+  const stats = [...statsBy.values()];
 
   return {
     places,

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 // The push notification schedule lives with the Edge Function that sends them; it has no imports,
 // so it's tested here.
 import {
+  countWords,
   DEFAULT_SETTINGS,
   dueReminders,
+  dueSummary,
   normalizeSettings,
   parseClock,
   workoutTimes,
@@ -145,5 +147,49 @@ describe("due reminders", () => {
     expect(
       run("2026-11-16T15:05:00Z", { workouts: [], drafts, settings }),
     ).toEqual(["draft:backblast:d1:3"]);
+  });
+});
+
+describe("likes and reuses summary", () => {
+  it("keeps the choice of how often, else tells each as it happens", () => {
+    expect(
+      normalizeSettings({ social: { on: true, every: "week" } }).social,
+    ).toEqual({ on: true, every: "week" });
+    expect(normalizeSettings({ social: { on: false } }).social).toEqual({
+      on: false,
+      every: "each",
+    });
+    expect(
+      normalizeSettings({ social: { every: "hourly" } }).social.every,
+    ).toBe("each");
+  });
+
+  it("is due daily from 6:00pm for an hour, covering the day before it", () => {
+    // Friday Dec 11, 2026, 6:05pm in Los Angeles (PST, UTC-8).
+    const due = dueSummary(at("2026-12-12T02:05:00Z"), "day", LA);
+    expect(due).toEqual({
+      ref: "day:2026-12-11",
+      from: at("2026-12-11T02:00:00Z"),
+      to: at("2026-12-12T02:00:00Z"),
+    });
+    expect(dueSummary(at("2026-12-12T01:55:00Z"), "day", LA)).toBeNull();
+    expect(dueSummary(at("2026-12-12T03:00:00Z"), "day", LA)).toBeNull();
+    expect(dueSummary(at("2026-12-12T02:05:00Z"), "each", LA)).toBeNull();
+  });
+
+  it("is due weekly on Sunday evenings, covering the week", () => {
+    expect(dueSummary(at("2026-12-12T02:05:00Z"), "week", LA)).toBeNull();
+    // Sunday Dec 13, 2026, 6:10pm.
+    expect(dueSummary(at("2026-12-14T02:10:00Z"), "week", LA)).toEqual({
+      ref: "week:2026-12-13",
+      from: at("2026-12-07T02:00:00Z"),
+      to: at("2026-12-14T02:00:00Z"),
+    });
+  });
+
+  it("counts in words", () => {
+    expect(countWords(1, 0)).toBe("1 like");
+    expect(countWords(3, 1)).toBe("3 likes and 1 reuse");
+    expect(countWords(0, 2, true)).toBe("2 🫧x2s");
   });
 });
