@@ -397,6 +397,15 @@ export function findPax(
   );
 }
 
+/**
+ * The regions to show a PAX under: the ones they've posted in (a name on a roster with no posts
+ * there isn't shown), or all of them when they haven't posted anywhere yet.
+ */
+export function shownRegions(p: Pick<PaxEntry, "regions">): PaxRegion[] {
+  const posted = p.regions.filter((r) => r.posts > 0);
+  return posted.length ? posted : p.regions;
+}
+
 /** The link to a PAX's profile. */
 export function paxHref(p: Pick<PaxEntry, "key" | "name" | "org">): string {
   return `/pax/profile?key=${encodeURIComponent(p.key)}&name=${encodeURIComponent(p.name)}&org=${p.org}`;

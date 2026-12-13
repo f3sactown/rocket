@@ -133,7 +133,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   At the top, a **New on Rocket** note names whoever has signed up for a Rocket account since you
   last dismissed it (the last two weeks, the first time), with their region, each linking to their
   profile. Dismissing it is saved to the account; it comes back when someone new signs up.
-  The regions show as mini tiles in each region's color with the posts and Qs there.
+  The regions show as mini tiles in each region's color with the posts and Qs there (a region
+  where they have no posts isn't shown, unless they have none anywhere; the same on PAX tiles).
   Who's who (`buildPaxGraph` in `@rocket/core`): each name on a region's roster is a PAX of that
   region. A name with one of the same organization's regions in parentheses, like "Baby Shark (Dry
   Creek)" on F3 SacTown's roster, is the same PAX as "Baby Shark" of F3 DryCreek: one tile, with

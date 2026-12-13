@@ -8,7 +8,13 @@ import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { Highlight } from "@/components/highlight";
 import { HeartIcon, ReuseIcon } from "@/components/icons";
 import { SourceChips } from "@/components/source-chips";
-import { loadAllPax, loadNewPax, paxHref, type PaxEntry } from "@/lib/pax";
+import {
+  loadAllPax,
+  loadNewPax,
+  paxHref,
+  type PaxEntry,
+  shownRegions,
+} from "@/lib/pax";
 import { regionColors } from "@/lib/regions";
 import { createClient } from "@/lib/supabase/client";
 import { useLoad } from "@/lib/use-region";
@@ -183,7 +189,7 @@ function Pax({ user }: { user: CurrentUser }) {
                     <Highlight text={p.name} words={words} />
                   </span>
                   <span className="flex flex-wrap gap-1">
-                    {p.regions.map((r) => (
+                    {shownRegions(p).map((r) => (
                       <span
                         key={r.id}
                         className="max-w-full truncate rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold tracking-wide sm:px-2 sm:text-[0.65rem]"
