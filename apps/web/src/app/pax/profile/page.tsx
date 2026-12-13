@@ -7,7 +7,13 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { WorkoutCards } from "@/components/workout-card";
-import { findPax, loadAllPax, loadPaxWorkouts, paxHref } from "@/lib/pax";
+import {
+  findPax,
+  loadAllPax,
+  loadPaxWorkouts,
+  paxHref,
+  shownRegions,
+} from "@/lib/pax";
 import { regionColors } from "@/lib/regions";
 import { useLoad } from "@/lib/use-region";
 import type { ListItem } from "@/lib/backblast-list";
@@ -132,7 +138,7 @@ function PaxProfile({ user }: { user: CurrentUser }) {
           </div>
           {/* Each region as a mini tile in its chip color, with the posts and Qs there. */}
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {entry.regions.map((r) => (
+            {shownRegions(entry).map((r) => (
               <li
                 key={r.id}
                 className="flex min-w-0 flex-col gap-1 rounded-xl px-2.5 py-2"
