@@ -673,7 +673,7 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
   `supabase/migrations/20261120000100_f3_iron_corridor_region.sql`, **F3 Plumas Lake** (F3) by
   `supabase/migrations/20261121000000_f3_plumas_lake_region.sql` and **F3 South Fork** (F3, a
   private sheet) by `supabase/migrations/20261212000000_f3_south_fork_region.sql`. Others are added by admins on the **Admin** page (with a **Check sheet** button that
-  confirms every column exists, and **Save anyway** for a private sheet it can't read); Settings only chooses one.
+  confirms every column exists, and **Save anyway** whenever the check fails, e.g. for a private sheet); Settings only chooses one.
 - **Nightly sync:** `.github/workflows/sync-regions.yml` runs `scripts/sync-regions.mjs` every
   night (about 2–3am Pacific, or on demand from the Actions tab). It copies each region's active
   AOs, roster, regulars per AO (last 3 months), all-time totals per PAX and the newest post date

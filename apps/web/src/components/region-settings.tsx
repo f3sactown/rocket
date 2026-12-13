@@ -327,9 +327,9 @@ export function RegionForm({
     null,
   );
   const [busy, setBusy] = useState(false);
-  // The sheet couldn't be read here as it isn't public: it can still be saved for the nightly sync to
-  // read as Rocket's Google account, if the sheet is shared with that.
-  const [isPrivate, setIsPrivate] = useState(false);
+  // Why the sheet's check failed, if it did: it can still be saved, e.g. a sheet that isn't public
+  // (the nightly sync reads it as Rocket's Google account, if it's shared with that).
+  const [failed, setFailed] = useState<"private" | "other" | null>(null);
   const sheetId = sheetIdFromUrl(sheet);
 
   const update = (section: TabKey, key: string, value: string) =>
@@ -341,13 +341,13 @@ export function RegionForm({
   async function check() {
     setBusy(true);
     setStatus(null);
-    setIsPrivate(false);
+    setFailed(null);
     try {
       setStatus({ text: await checkRegion(sheetId, config), error: false });
       return true;
     } catch (error) {
       const message = (error as Error).message;
-      setIsPrivate(message === NOT_SHARED);
+      setFailed(message === NOT_SHARED ? "private" : "other");
       setStatus({ text: message, error: true });
       return false;
     } finally {
@@ -505,14 +505,13 @@ export function RegionForm({
           {status.text}
         </p>
       )}
-      {isPrivate && (
+      {failed && (
         <div className="flex flex-col items-start gap-2 rounded-xl border border-line p-3 text-sm text-ink-soft">
           <p>
-            Shared with Rocket&apos;s Google account instead? Save it anyway:
-            the columns can&apos;t be checked here, and its AOs, roster and
-            totals show after the next nightly sync (or run{" "}
-            <strong>Sync region data</strong> in GitHub Actions). Any problem
-            shows as its sync error.
+            {failed === "private"
+              ? "Shared with Rocket's Google account instead? Save it anyway: the columns can't be checked here, and its AOs, roster and totals show after the next nightly sync (or run Sync region data in GitHub Actions)."
+              : "Sure it's right (a private sheet can't always be checked here)? Save it anyway, and the next nightly sync reads it (or run Sync region data in GitHub Actions)."}{" "}
+            Any problem shows as its sync error.
           </p>
           <button
             type="button"
