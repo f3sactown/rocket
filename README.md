@@ -661,6 +661,8 @@ workout's AO belongs to (or just F3 or FiA for an AO typed in that's on no regio
 
 - The sheet must be shared so **anyone with the link can view** it, or, for a sheet that can't be
   public, with Rocket's Google account (see **Private sheets** below).
+  Settings → Region ends with **Getting your region added**, which asks a region to do one or the
+  other (view only access) and email f3sactown@gmail.com its name and sheet link.
 - Each region records which tabs and column headers hold its AOs, roster and attendance, and its
   organization (a region whose attendance is split over several tabs, e.g. earlier years kept apart,
   lists the others under **+ Add another attendance tab**, each with its own column names

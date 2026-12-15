@@ -61,6 +61,10 @@ export async function chooseRegion(
 }
 
 /** Region choice, the user's totals from the region's sheet, and adding a new region. */
+/** Where a region's sheet is shared, and who's told about a new one. */
+const REGION_EMAIL = "f3sactown@gmail.com";
+const REGION_MAIL = `mailto:${REGION_EMAIL}?subject=${encodeURIComponent("Add my region to Rocket")}&body=${encodeURIComponent("Region name:\nGoogle Sheet link:\n")}`;
+
 export function RegionSettings({ user }: { user: CurrentUser }) {
   const regions = useLoad(() => loadRegions(), []);
   const [saving, setSaving] = useState(false);
@@ -142,14 +146,30 @@ export function RegionSettings({ user }: { user: CurrentUser }) {
       )}
       {covered.length > 0 && <RegionStats regions={covered} name={user.name} />}
 
-      <p className="text-xs text-muted">
-        Region not listed? Regions are added by Rocket&apos;s admins: ask one,
-        or{" "}
-        <a href="mailto:contact@f3sactown.com" className="link">
-          contact the developer
-        </a>{" "}
-        with its Google Sheet.
-      </p>
+      <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm text-ink-soft">
+        <h3 className="font-semibold text-ink">Getting your region added</h3>
+        <p>
+          Rocket reads each region&apos;s Google Sheet (its AOs, roster and
+          attendance). To add yours:
+        </p>
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5">
+          <li>
+            In the sheet, tap <strong>Share</strong>. Under{" "}
+            <strong>General access</strong>, choose{" "}
+            <strong>Anyone with the link</strong> with view only access
+            (Viewer). Or, to keep it private, share it with{" "}
+            <strong>{REGION_EMAIL}</strong> as a Viewer.
+          </li>
+          <li>
+            Email{" "}
+            <a href={REGION_MAIL} className="link">
+              {REGION_EMAIL}
+            </a>{" "}
+            with your region&apos;s name and the sheet&apos;s link, so we know
+            to add it.
+          </li>
+        </ol>
+      </div>
     </div>
   );
 }
