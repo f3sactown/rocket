@@ -647,7 +647,8 @@ Never commit or expose the **secret / service-role key** — it bypasses row-lev
 ## Regions and Google Sheets
 
 Each user picks a **region** (at sign-up or in Settings). A region points at a Google Sheet, and
-Rocket uses it to list AOs by weekday (filling in their location, time and next date), suggest PAX
+Rocket uses it to list AOs by weekday (filling in their location, time and next date; picking an
+AO with no time on the sheet clears a time the last AO filled in, but not one typed in), suggest PAX
 names, show the regulars at an AO over the last 3 months, show a user's total posts and Qs, and
 show the newest post date in the attendance records.
 
