@@ -17,6 +17,13 @@ import { DESCRIPTION, shareMetadata } from "@/lib/share-metadata";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
+/**
+ * Moves a page opened over plain http (a link typed or shared without "https://") to https before
+ * anything loads: the browser only gives a secure page what sign-in, offline copies and
+ * notifications need (crypto.subtle, crypto.randomUUID, service workers).
+ */
+const httpsScript = `if(location.protocol==="http:"&&!/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname))location.replace("https:"+location.href.slice(5))`;
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -49,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: httpsScript }} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col">
