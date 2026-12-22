@@ -496,6 +496,9 @@ Local Supabase Studio runs at http://127.0.0.1:54323 and captured emails at http
 
 Every push to `main` builds the static site and deploys it to GitHub Pages
 (`https://<owner>.github.io/<repo>/`) via `.github/workflows/pages.yml`.
+A page opened over plain `http://` (a link shared without `https://`) moves itself to `https://`
+before anything loads (localhost excepted), since sign-in, offline copies and notifications only
+work on a secure page.
 
 One-time setup:
 
