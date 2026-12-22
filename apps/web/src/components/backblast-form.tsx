@@ -316,6 +316,8 @@ export function BackblastForm({
   const [typingAo, setTypingAo] = useState(false);
   // The date the AO filled in, so picking another AO can change it but a chosen date stays.
   const autoDate = useRef<string | null>(null);
+  // Likewise the time the AO filled in: picking an AO with no time on the sheet clears it.
+  const autoTime = useRef<string | null>(null);
   const customAo =
     typingAo ||
     (!!backblast.ao &&
@@ -467,7 +469,13 @@ export function BackblastForm({
     // The AO's location (usually a park) goes in the backblast with it.
     const site = sites.value?.find((s) => s.name === ao);
     set("address", site?.address ?? "");
-    if (site?.time) set("time", site.time);
+    if (site?.time) {
+      autoTime.current = site.time;
+      set("time", site.time);
+    } else if (!backblast.time || backblast.time === autoTime.current) {
+      autoTime.current = null;
+      set("time", undefined);
+    }
     const date = site?.day && nextDateOn(site.day, site.time);
     if (
       date &&
