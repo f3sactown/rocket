@@ -1,6 +1,7 @@
 "use client";
 
 import { dropKept } from "@/lib/kept";
+import { takePageAfterSignIn } from "@/lib/after-sign-in";
 import { termsFor, type Language } from "@rocket/core";
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -293,5 +294,19 @@ export function SignedIn({
   if (loading) return <div className="card h-64 animate-pulse" />;
   if (!user) return <AuthForm />;
   if (user.needsProfile) return <FinishProfile user={user} />;
-  return children(user);
+  return (
+    <>
+      <BackAfterSignIn />
+      {children(user)}
+    </>
+  );
+}
+
+/** Once signed in (and set up), goes back to the page the sign-in form was shown on, if any. */
+function BackAfterSignIn() {
+  useEffect(() => {
+    const path = takePageAfterSignIn();
+    if (path) window.location.replace(path);
+  }, []);
+  return null;
 }
