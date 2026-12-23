@@ -15,6 +15,7 @@ import { ArrowIcon, GoogleIcon } from "./icons";
 import { setAccent } from "./theme-switcher";
 import { GOOGLE_CLIENT_ID, GoogleSignIn } from "./google-sign-in";
 import { Wordmark } from "./wordmark";
+import { rememberPageForSignIn } from "@/lib/after-sign-in";
 
 export function AuthForm() {
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
@@ -32,6 +33,8 @@ export function AuthForm() {
   const regions = useLoad(mode === "sign-up" ? () => loadRegions() : null, [
     mode,
   ]);
+  // Signing in brings you back to this page (a workout's link, say), not Home.
+  useEffect(() => rememberPageForSignIn(), []);
 
   /**
    * Signs in (or up) with Google through Supabase's redirect, coming back to the app's home page.

@@ -360,7 +360,9 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
 - **Continue with Google:** the sign-in screen leads with Google: one **Continue with Google**
   button, with a small **Sign in or sign up with email** link under it that opens the email and
   password form (sign up and forgot password included), which has **Use Google instead** to go
-  back. Google signs in or signs up with no password. The
+  back. Google signs in or signs up with no password. Signing in from a page other than Home (a
+  workout's link, say) brings you back to that page once you're in (and set up, the first time),
+  though Google and the email confirmation link come back to Home; it's remembered for an hour. The
   first time, a **Welcome** step asks for your region and then your F3 name (Google gives your
   real name and no region, and Rocket matches PAX to their roster by F3 name), then you're in.
   Signing up with email asks for the same two first. Either way the name is picked from the chosen region's roster (suggested as you type; read
