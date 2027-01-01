@@ -336,7 +336,10 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   be, each with their regions, posts and Qs, answered **Same PAX: merge** or **Different PAX**;
   **Rescan** looks again; **Merge two PAX** picks any two by name, for the same person under
   different names; and the **Merged** and **Kept apart** answers, each with **Remove**, kept in
-  `pax_merges`) and **Activity** (every admin change, who made
+  `pax_merges`; **Only PAX who've joined Rocket, and their possible matches**, ticked to start
+  with, leaves out matches and answers where neither PAX has an account, and the picker then
+  offers only PAX on Rocket for the first choice; a search box narrows the matches and answers by
+  name) and **Activity** (every admin change, who made
   it and when, `admin_log`). Admins are the `admins` table; the database checks every change
   (`is_admin`, `admin_people`, `admin_set_name`, `admin_set_region`, `admin_set_admin`,
   `admin_remove_user`, `admin_export_user`, `admin_import_user`; only
