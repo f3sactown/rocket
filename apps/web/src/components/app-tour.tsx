@@ -28,8 +28,6 @@ interface Step {
   optional?: boolean;
   /** The user fills in what's spotlighted: the page stays usable around the tour's card. */
   interactive?: boolean;
-  /** The step ends when this page opens (the user taps Done), not with Next. */
-  until?: string;
   /** Run when Next on the part's last step ends it (e.g. back to the form's first page). */
   after?: () => void;
 }
@@ -256,6 +254,7 @@ const BACKBLAST_FORM: Part = {
   id: "backblast-form",
   pages: ["/backblasts/new", "/backblasts/edit"],
   trigger: "editor-steps",
+  finishedAt: "/backblast",
   steps: [
     {
       target: "editor-steps",
@@ -301,9 +300,10 @@ const BACKBLAST_FORM: Part = {
       target: "editor-save",
       before: openPage("review"),
       interactive: true,
-      until: "/backblast",
+      // Back to the workout's page to write it: the tour doesn't finish the backblast for you.
+      after: openPage("workout"),
       title: "Review and Done",
-      body: "Check it over, then tap Next to finish it, or carry on writing and tap Done when you're ready.",
+      body: "Check it over here (tap a section to change it), and tap Done once it's ready. That's the tour: Next takes you back to the first page to write your backblast.",
     },
   ],
 };
@@ -596,15 +596,6 @@ export function AppTour() {
     if (!step || !part) return;
     let cancelled = false;
     const page = pageOf(pathname);
-    // The user tapped Done and the finished page opened: on to the next step.
-    if (step.until && page === step.until) {
-      const timer = setTimeout(() => {
-        direction.current = 1;
-        if (index + 1 >= steps.length) finish();
-        else moveTo(index + 1);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
     if (step.route && page !== step.route) {
       router.push(step.route);
       return;
@@ -612,9 +603,7 @@ export function AppTour() {
     // The user went somewhere else part-way: done if they finished the form themselves (tapped
     // its Done early), or else this part waits for next time.
     if (!step.route && !part.pages.includes(page)) {
-      const finished =
-        part.finishedAt === page || part.steps.some((s) => s.until === page);
-      const timer = setTimeout(() => end(finished), 0);
+      const timer = setTimeout(() => end(part.finishedAt === page), 0);
       return () => clearTimeout(timer);
     }
     if (arrived.current.path !== pathname)
@@ -694,9 +683,8 @@ export function AppTour() {
   if (otherDialog) return null;
   // The card sits on the half of the screen away from what's spotlighted; while filling in a
   // page, at the bottom, out of the way of the page's top.
-  // A step that ends with the page's own button (Done): at the top, clear of it.
+  // The last step of a form's tour, pointing at the page's own Done: at the top, clear of it.
   const cardAtTop =
-    !!step.until ||
     !!step.after ||
     (!interactive &&
       rect !== null &&
@@ -770,11 +758,7 @@ export function AppTour() {
                 type="button"
                 // Not while filling in a page: the cursor stays in its field.
                 autoFocus={!interactive}
-                // A step that ends on the page's own button (Done) presses it: the tour goes on
-                // once its page opens.
-                onClick={() =>
-                  step.until && step.target ? find(step.target)?.click() : go(1)
-                }
+                onClick={() => go(1)}
                 className="rounded-full border border-accent/60 bg-accent-soft px-5 py-1.5 text-sm font-medium text-ink transition hover:border-accent"
               >
                 {index === steps.length - 1 && !step.after ? "Done" : "Next"}
