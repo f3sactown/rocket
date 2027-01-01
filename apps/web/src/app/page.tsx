@@ -172,10 +172,7 @@ function HomePage({ user }: { user: CurrentUser }) {
         <header className="flex items-start justify-between gap-3">
           <h1 className="card-title">
             Hey,{" "}
-            <MyProfileLink
-              user={user}
-              className="underline decoration-accent/70 decoration-2 underline-offset-4 hover:decoration-accent"
-            >
+            <MyProfileLink user={user}>
               {user.displayName ?? user.name}
             </MyProfileLink>
           </h1>
