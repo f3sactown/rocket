@@ -166,137 +166,139 @@ function HomePage({ user }: { user: CurrentUser }) {
   }, [wantsTrending, user.id, sources]);
 
   return (
-    <section className="card">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="card-title">Hey, {user.displayName ?? user.name}</h1>
-        <MyTotals userId={user.id} />
-      </header>
-      {flash && (
-        <div
-          role="status"
-          className="flex items-start justify-between gap-3 rounded-2xl border border-line-strong bg-panel px-4 py-3 text-sm text-ink-soft"
-        >
-          <span>{flash}</span>
-          <button
-            type="button"
-            onClick={() => setFlashNote(null)}
-            className="link shrink-0 text-sm"
+    <>
+      <section className="card">
+        <header className="flex items-start justify-between gap-3">
+          <h1 className="card-title">Hey, {user.displayName ?? user.name}</h1>
+          <MyTotals userId={user.id} />
+        </header>
+        {flash && (
+          <div
+            role="status"
+            className="flex items-start justify-between gap-3 rounded-2xl border border-line-strong bg-panel px-4 py-3 text-sm text-ink-soft"
           >
-            OK
-          </button>
-        </div>
-      )}
-      <WhatsNew user={user} />
-      {show.has("totals") && <Totals user={user} />}
-      {show.has("today") && <TodaysWorkouts user={user} reloads={reloads} />}
-      <LocalDraftList />
+            <span>{flash}</span>
+            <button
+              type="button"
+              onClick={() => setFlashNote(null)}
+              className="link shrink-0 text-sm"
+            >
+              OK
+            </button>
+          </div>
+        )}
+        <WhatsNew user={user} />
+        {show.has("totals") && <Totals user={user} />}
+        {show.has("today") && <TodaysWorkouts user={user} reloads={reloads} />}
+        <LocalDraftList />
 
-      {error ? (
-        <p className="panel px-3 py-8 text-center text-accent">
-          {offline || /fetch|network|load failed/i.test(error)
-            ? "Your workouts and backblasts aren't kept on this phone yet: they show here once Rocket opens with a connection. You can still write a new workout, or a backblast from the menu, and it's saved once you're back online."
-            : error}
-        </p>
-      ) : !lists ? (
-        <p className="panel px-3 py-8 text-center text-muted">Loading…</p>
-      ) : (
-        <>
-          {show.has("drafts") && lists.drafts.length > 0 && (
-            <Recent title="Your drafts">
-              <BackblastList user={user} groups={[{ items: lists.drafts }]} />
-            </Recent>
-          )}
-          {wantsFuture && (
-            <Recent title="Future workouts" href="/workouts">
-              <BackblastList
-                user={user}
-                groups={[
-                  {
-                    items: lists.future,
-                    empty:
-                      "Nothing planned yet. Workouts dated after today show here.",
-                  },
-                ]}
-              />
-            </Recent>
-          )}
-          {/* Finished workouts with no date, waiting to be scheduled. */}
-          {wantsSaved && lists.saved.length > 0 && (
-            <Recent title="Saved for later" href="/workouts">
-              <BackblastList user={user} groups={[{ items: lists.saved }]} />
-            </Recent>
-          )}
-          {wantsTrending && (
-            <Recent title="Trending workouts" href="/discover">
-              {!hot ? (
-                <p className="panel px-3 py-8 text-center text-muted">
-                  Loading…
-                </p>
-              ) : hot.workouts.length === 0 ? (
-                <p className="panel px-3 py-8 text-center text-muted">
-                  {offline
-                    ? "Trending shows when the connection's back."
-                    : "Nothing trending yet."}
-                </p>
-              ) : (
-                <WorkoutCards
-                  tiles
-                  workouts={hot.workouts}
-                  stats={hot.stats}
-                  userId={user.id}
-                  onStatsChange={(id, next) =>
-                    setHot(
-                      (current) =>
-                        current && {
-                          ...current,
-                          stats: new Map(current.stats).set(id, next),
-                        },
-                    )
-                  }
+        {error ? (
+          <p className="panel px-3 py-8 text-center text-accent">
+            {offline || /fetch|network|load failed/i.test(error)
+              ? "Your workouts and backblasts aren't kept on this phone yet: they show here once Rocket opens with a connection. You can still write a new workout, or a backblast from the menu, and it's saved once you're back online."
+              : error}
+          </p>
+        ) : !lists ? (
+          <p className="panel px-3 py-8 text-center text-muted">Loading…</p>
+        ) : (
+          <>
+            {show.has("drafts") && lists.drafts.length > 0 && (
+              <Recent title="Your drafts">
+                <BackblastList user={user} groups={[{ items: lists.drafts }]} />
+              </Recent>
+            )}
+            {wantsFuture && (
+              <Recent title="Future workouts" href="/workouts">
+                <BackblastList
+                  user={user}
+                  groups={[
+                    {
+                      items: lists.future,
+                      empty:
+                        "Nothing planned yet. Workouts dated after today show here.",
+                    },
+                  ]}
                 />
-              )}
-            </Recent>
-          )}
-          {show.has("workouts") && (
-            <Recent title="Recent workouts" href="/workouts">
-              <BackblastList
-                user={user}
-                groups={[
-                  {
-                    items: lists.workouts,
-                    empty:
-                      "Nothing in the last two months. Recent shows your workouts dated within the last two months; older ones are under See all.",
-                  },
-                ]}
-              />
-            </Recent>
-          )}
-          {show.has("backblasts") && (
-            <Recent title="Recent backblasts" href="/backblasts">
-              <BackblastList
-                user={user}
-                groups={[
-                  {
-                    items: lists.backblasts,
-                    empty:
-                      "Nothing in the last two months. Recent shows your backblasts dated within the last two months; older ones are under See all.",
-                  },
-                ]}
-              />
-            </Recent>
-          )}
-        </>
-      )}
-
+              </Recent>
+            )}
+            {/* Finished workouts with no date, waiting to be scheduled. */}
+            {wantsSaved && lists.saved.length > 0 && (
+              <Recent title="Saved for later" href="/workouts">
+                <BackblastList user={user} groups={[{ items: lists.saved }]} />
+              </Recent>
+            )}
+            {wantsTrending && (
+              <Recent title="Trending workouts" href="/discover">
+                {!hot ? (
+                  <p className="panel px-3 py-8 text-center text-muted">
+                    Loading…
+                  </p>
+                ) : hot.workouts.length === 0 ? (
+                  <p className="panel px-3 py-8 text-center text-muted">
+                    {offline
+                      ? "Trending shows when the connection's back."
+                      : "Nothing trending yet."}
+                  </p>
+                ) : (
+                  <WorkoutCards
+                    tiles
+                    workouts={hot.workouts}
+                    stats={hot.stats}
+                    userId={user.id}
+                    onStatsChange={(id, next) =>
+                      setHot(
+                        (current) =>
+                          current && {
+                            ...current,
+                            stats: new Map(current.stats).set(id, next),
+                          },
+                      )
+                    }
+                  />
+                )}
+              </Recent>
+            )}
+            {show.has("workouts") && (
+              <Recent title="Recent workouts" href="/workouts">
+                <BackblastList
+                  user={user}
+                  groups={[
+                    {
+                      items: lists.workouts,
+                      empty:
+                        "Nothing in the last two months. Recent shows your workouts dated within the last two months; older ones are under See all.",
+                    },
+                  ]}
+                />
+              </Recent>
+            )}
+            {show.has("backblasts") && (
+              <Recent title="Recent backblasts" href="/backblasts">
+                <BackblastList
+                  user={user}
+                  groups={[
+                    {
+                      items: lists.backblasts,
+                      empty:
+                        "Nothing in the last two months. Recent shows your backblasts dated within the last two months; older ones are under See all.",
+                    },
+                  ]}
+                />
+              </Recent>
+            )}
+          </>
+        )}
+      </section>
+      {/* Floats in the corner while Home scrolls, then rests below its last section. */}
       <Link
         href="/workouts/new"
         data-tour="home-new-workout"
-        className="btn w-full"
+        className="btn sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mr-2 self-end border-accent px-6"
       >
         <PlusIcon />
         New workout
       </Link>
-    </section>
+    </>
   );
 }
 
