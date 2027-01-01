@@ -46,6 +46,7 @@ function PaxProfile({ user }: { user: CurrentUser }) {
     all.value &&
     findPax(all.value, {
       key: params.get("key"),
+      account: params.get("account"),
       name: params.get("name"),
       org,
       region: params.get("region"),

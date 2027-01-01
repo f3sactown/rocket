@@ -46,6 +46,7 @@ export function AuthorLink({
   name,
   org,
   region,
+  account,
   className = "",
   children,
 }: {
@@ -53,6 +54,8 @@ export function AuthorLink({
   org: Language;
   /** Their region's name, which tells apart PAX of the same name in two regions. */
   region?: string | null;
+  /** Their Rocket account's ID, when it's known: it's them whatever the rosters say. */
+  account?: string;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -65,7 +68,7 @@ export function AuthorLink({
     );
   return (
     <Link
-      href={`/pax/profile?name=${encodeURIComponent(name)}&org=${org}${region ? `&region=${encodeURIComponent(region)}` : ""}`}
+      href={`/pax/profile?name=${encodeURIComponent(name)}&org=${org}${region ? `&region=${encodeURIComponent(region)}` : ""}${account ? `&account=${account}` : ""}`}
       title={`${name}'s profile`}
       className={className}
     >
