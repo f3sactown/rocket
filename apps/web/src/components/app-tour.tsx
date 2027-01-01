@@ -30,6 +30,8 @@ interface Step {
   interactive?: boolean;
   /** The step ends when this page opens (the user taps Done), not with Next. */
   until?: string;
+  /** Run when Next on the part's last step ends it (e.g. back to the form's first page). */
+  after?: () => void;
 }
 
 /** One part of the tour: where it shows, what starts it, and its steps. */
@@ -41,6 +43,8 @@ interface Part {
   /** The `data-tour` name that starts it once it's on screen (a form, say, not its picker). */
   trigger: string;
   steps: Step[];
+  /** A page that means the user finished what the part covers, if they go there part-way. */
+  finishedAt?: string;
 }
 
 const TOUR_EVENT = "rocket-tour";
@@ -155,6 +159,7 @@ const WORKOUT_FORM: Part = {
   id: "workout-form",
   pages: ["/workouts/new", "/workouts/edit"],
   trigger: "editor-steps",
+  finishedAt: "/workout",
   steps: [
     {
       target: "editor-steps",
@@ -214,9 +219,10 @@ const WORKOUT_FORM: Part = {
       target: "editor-save",
       before: openPage("review"),
       interactive: true,
-      until: "/workout",
+      // Back to Basics to write it: the tour doesn't finish the workout for you.
+      after: openPage("basics"),
       title: "Review and Done",
-      body: "Check it over (tap a section to change it), then tap Next to finish it, or carry on writing and tap Done when you're ready.",
+      body: "Check it over here (tap a section to change it), and tap Done once it's ready. That's the tour: Next takes you back to Basics to write your workout.",
     },
   ],
 };
@@ -606,7 +612,8 @@ export function AppTour() {
     // The user went somewhere else part-way: done if they finished the form themselves (tapped
     // its Done early), or else this part waits for next time.
     if (!step.route && !part.pages.includes(page)) {
-      const finished = part.steps.some((s) => s.until === page);
+      const finished =
+        part.finishedAt === page || part.steps.some((s) => s.until === page);
       const timer = setTimeout(() => end(finished), 0);
       return () => clearTimeout(timer);
     }
@@ -669,7 +676,12 @@ export function AppTour() {
   const go = (by: 1 | -1) => {
     direction.current = by;
     const next = index + by;
-    if (next >= steps.length) return finish();
+    if (next >= steps.length) {
+      finish();
+      step.after?.();
+      if (step.after) window.scrollTo({ top: 0 });
+      return;
+    }
     if (next >= 0) moveTo(next);
   };
   const interactive = step.interactive === true;
@@ -685,6 +697,7 @@ export function AppTour() {
   // A step that ends with the page's own button (Done): at the top, clear of it.
   const cardAtTop =
     !!step.until ||
+    !!step.after ||
     (!interactive &&
       rect !== null &&
       rect.top + rect.height / 2 > window.innerHeight / 2);
@@ -764,7 +777,7 @@ export function AppTour() {
                 }
                 className="rounded-full border border-accent/60 bg-accent-soft px-5 py-1.5 text-sm font-medium text-ink transition hover:border-accent"
               >
-                {index === steps.length - 1 ? "Done" : "Next"}
+                {index === steps.length - 1 && !step.after ? "Done" : "Next"}
               </button>
             }
           </span>
