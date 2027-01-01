@@ -109,6 +109,60 @@ export function NameCheck() {
   );
 }
 
+/**
+ * In place of your own PAX profile while your name isn't in your region's database (its sheet):
+ * ask leadership to add you, or correct your name to match. Without a region of your own, it asks
+ * for one first, as that's whose names yours can be matched to.
+ */
+export function NotInDatabase({
+  user,
+  region,
+}: {
+  user: CurrentUser;
+  region: Region | null | undefined;
+}) {
+  const option = (title: string, text: string, link?: [string, string]) => (
+    <div className="panel flex flex-col gap-2">
+      <h2 className="font-semibold text-ink">{title}</h2>
+      <p className="text-sm text-ink-soft">{text}</p>
+      {link && (
+        <Link href={link[0]} className="btn mt-2 w-full text-base">
+          {link[1]}
+        </Link>
+      )}
+    </div>
+  );
+  return (
+    <section className="card">
+      <h1 className="card-title">You&apos;re not in the database yet</h1>
+      <p className="text-ink-soft">
+        <strong className="text-ink">{user.name}</strong> isn&apos;t in{" "}
+        {region ? `${region.name}'s` : "any region's"} database, so Rocket
+        can&apos;t show your PAX profile.
+      </p>
+      {region ? (
+        <>
+          {option(
+            "New, or never added?",
+            `Ask ${region.name}'s leadership (your Site Q, say) to add ${user.name} to the region's database. Rocket updates from it every night, so your profile shows the day after.`,
+          )}
+          {option(
+            "In it under a different name?",
+            "Correct your name so it matches the database, and your posts and Qs are matched to you.",
+            ["/settings?section=profile", "Correct my name"],
+          )}
+        </>
+      ) : (
+        option(
+          "Choose your region",
+          "Then Rocket can look for you in its database. If you're not there, ask its leadership to add you, or correct your name to match.",
+          ["/settings?section=region", "Choose my region"],
+        )
+      )}
+    </section>
+  );
+}
+
 /** Hides the note until Rocket next opens. */
 function NotNow({ onDismiss }: { onDismiss: () => void }) {
   return (
