@@ -151,7 +151,7 @@ const HOME: Part = {
       route: "/",
       target: "home-new-workout",
       title: "Write a workout",
-      body: "New workout starts one, page by page. It stays in this corner as you scroll Home.",
+      body: "New workout starts one, page by page. It stays at the bottom of the screen as you scroll Home.",
     },
     {
       route: "/",
