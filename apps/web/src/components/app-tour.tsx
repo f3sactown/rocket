@@ -4,7 +4,7 @@ import { inTermsOf, termsFor } from "@rocket/core";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useAuth } from "./auth-provider";
+import { useAuth, type CurrentUser } from "./auth-provider";
 import { DEVICE_SETUP_DONE_EVENT, deviceSetupFinished } from "./device-setup";
 
 /**
@@ -36,6 +36,8 @@ interface Step {
 interface Part {
   /** Kept in the account's `tutorial_seen` once it's been seen or skipped. */
   id: string;
+  /** What it covers, as Settings → Tutorial lists it. */
+  label: string;
   /** The pages it belongs on (without a trailing slash). */
   pages: string[];
   /** The `data-tour` name that starts it once it's on screen (a form, say, not its picker). */
@@ -46,12 +48,18 @@ interface Part {
 }
 
 const TOUR_EVENT = "rocket-tour";
+const TOUR_SEEN_EVENT = "rocket-tour-seen";
 /** Asks the PAX page to show tiles down to the PAX the tour opens (it may be far down the list). */
 export const TOUR_SHOW_PAX_EVENT = "rocket-tour-show-pax";
 
 /** Shows the whole tour again from the start, beginning with Home's part (from Settings). */
 export function startTour() {
   window.dispatchEvent(new Event(TOUR_EVENT));
+}
+
+/** Tells the tour which parts now count as seen (Settings → Tutorial's switches). */
+export function setTourSeen(ids: string[]) {
+  window.dispatchEvent(new CustomEvent(TOUR_SEEN_EVENT, { detail: ids }));
 }
 
 /** Whether the tour is running (notices wait, so they don't cover it). */
@@ -75,6 +83,7 @@ const pageOf = (path: string) => path.replace(/\/$/, "") || "/";
 
 const HOME: Part = {
   id: "home",
+  label: "Home",
   pages: ["/"],
   trigger: "menu",
   steps: [
@@ -155,6 +164,7 @@ const HOME: Part = {
 
 const WORKOUT_FORM: Part = {
   id: "workout-form",
+  label: "Writing a workout",
   pages: ["/workouts/new", "/workouts/edit"],
   trigger: "editor-steps",
   finishedAt: "/workout",
@@ -227,6 +237,7 @@ const WORKOUT_FORM: Part = {
 
 const WORKOUT: Part = {
   id: "workout",
+  label: "A workout's page",
   pages: ["/workout"],
   trigger: "workout-share",
   steps: [
@@ -252,6 +263,7 @@ const WORKOUT: Part = {
 
 const BACKBLAST_FORM: Part = {
   id: "backblast-form",
+  label: "Writing a backblast",
   pages: ["/backblasts/new", "/backblasts/edit"],
   trigger: "editor-steps",
   finishedAt: "/backblast",
@@ -310,6 +322,7 @@ const BACKBLAST_FORM: Part = {
 
 const BACKBLAST: Part = {
   id: "backblast",
+  label: "A backblast's page",
   pages: ["/backblast"],
   trigger: "backblast-share",
   steps: [
@@ -323,6 +336,7 @@ const BACKBLAST: Part = {
 
 const DISCOVER: Part = {
   id: "discover",
+  label: "Discover",
   pages: ["/discover"],
   trigger: "source-chips",
   steps: [
@@ -348,6 +362,7 @@ const DISCOVER: Part = {
 
 const EXICON: Part = {
   id: "exicon",
+  label: "The Exicon",
   pages: ["/exicon"],
   trigger: "exicon-search",
   steps: [
@@ -367,6 +382,7 @@ const EXICON: Part = {
 
 const PAX: Part = {
   id: "pax",
+  label: "PAX",
   pages: ["/pax"],
   trigger: "pax-search",
   steps: [
@@ -393,6 +409,7 @@ const PAX: Part = {
 
 const PROFILE: Part = {
   id: "profile",
+  label: "A PAX's profile",
   pages: ["/pax/profile"],
   trigger: "profile-header",
   steps: [
@@ -427,6 +444,16 @@ const PARTS = [
   PAX,
   PROFILE,
 ];
+
+/** Every part of the tour, for Settings → Tutorial. */
+export const TOUR_PARTS = PARTS.map(({ id, label }) => ({ id, label }));
+
+/** The parts an account has seen: all of them if it finished the one-piece tour before. */
+export function tourPartsSeen(
+  user: Pick<CurrentUser, "tutorialSeen" | "tutorialDone">,
+): string[] {
+  return user.tutorialSeen ?? (user.tutorialDone ? PARTS.map((p) => p.id) : []);
+}
 
 /**
  * FiA's workout form: its Cooldown page after The Thang, and Words of Wisdom before
@@ -501,14 +528,12 @@ export function AppTour() {
   const steps = part?.steps ?? NO_STEPS;
   const step = running ? steps[index] : undefined;
 
-  /** The parts this account has seen: all of them when it finished the one-piece tour before. */
+  /** Whether this account has seen a part (or switched it off in Settings). */
   const seen = useCallback(
     (id: string) =>
       seenNow.current
         ? seenNow.current.has(id)
-        : user?.tutorialSeen
-          ? user.tutorialSeen.includes(id)
-          : user?.tutorialDone === true,
+        : !!user && tourPartsSeen(user).includes(id),
     [user],
   );
 
@@ -565,6 +590,17 @@ export function AppTour() {
     window.addEventListener(TOUR_EVENT, again);
     return () => window.removeEventListener(TOUR_EVENT, again);
   }, [begin]);
+
+  // Settings → Tutorial's switches: a part switched on can start again this visit.
+  useEffect(() => {
+    const set = (event: Event) => {
+      const ids = (event as CustomEvent<string[]>).detail;
+      seenNow.current = new Set(ids);
+      started.current = new Set(ids);
+    };
+    window.addEventListener(TOUR_SEEN_EVENT, set);
+    return () => window.removeEventListener(TOUR_SEEN_EVENT, set);
+  }, []);
 
   // Each part the first time its page shows what it covers (after this device's setup).
   useEffect(() => {

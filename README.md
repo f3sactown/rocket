@@ -231,8 +231,10 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   shows again next time, unless the user finished the form themselves. While the user fills in
   a page, the page stays usable around the tour's card, and notices wait until the tour is over.
   The form doesn't put the cursor in each page's box while the tour opens them (so a phone's
-  keyboard doesn't come up on each); writing one normally, it does. **Settings → Tutorial** shows
-  every part again, starting with Home's.
+  keyboard doesn't come up on each); writing one normally, it does. **Settings → Tutorial**
+  has a switch for each part, and **All parts**: on, a part shows the next time its page opens, and
+  it turns itself off once seen or skipped (a switch is whether the part is missing from
+  `tutorial_seen`). **Show the tutorial again** there turns them all on and starts with Home's.
 - **Offline:** the service worker (`apps/web/public/sw.js`) keeps the whole app on the phone,
   version by version: each build registers it under its own address (`sw.js?v=<build>-<commit>`,
   `SERVICE_WORKER_URL` in `lib/push.ts`), so the phone installs the new one, which keeps every file
@@ -363,7 +365,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   everywhere else (Today's and Future workouts, New backblast, Discover, Trending, PAX profiles) it
   still shows unless it's private. **Archive** lists what you've archived, by workout date (newest first); **Search** finds workouts and backblasts by any word, with matches
   highlighted.
-- **Testing banner:** while the version is an alpha or beta (`0.1.0-beta.1`, so it reads **BETA**), a slim bar across the
+- **Testing banner:** while the version is an alpha or beta (`0.1.0-beta.2`, so it reads **BETA**), a slim bar across the
   top of every screen says Rocket is being tested and things may change or not work as expected, and asks people to contact the developer with any issues;
   it goes away by itself with the first full release.
 - **Continue with Google:** the sign-in screen leads with Google: one **Continue with Google**

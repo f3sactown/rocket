@@ -26,8 +26,8 @@ import { InstallSettings } from "@/components/device-setup";
 import { ProfileName } from "@/components/name-check";
 import { NOTICES } from "@/components/notice-dialog";
 import { PushSettings } from "@/components/push-settings";
-import { startTour } from "@/components/app-tour";
 import { PasswordInput } from "@/components/password-input";
+import { TutorialSettings } from "@/components/tutorial-settings";
 import { RegionSettings } from "@/components/region-settings";
 import {
   AccentPicker,
@@ -366,20 +366,9 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
         <>
           <Section
             title="Tutorial"
-            description="A short tour of each part of Rocket, shown the first time you use it: Home, writing a workout and its backblast (page by page), a finished workout and backblast, Discover, the Exicon, PAX and a PAX's profile. Show them again to start with Home's now and see the rest as you go."
+            description="A short tour of each part of Rocket. A part that's on shows the next time you open what it covers, then turns itself off. Show the tutorial again turns them all on and starts with Home's now."
           >
-            <button
-              type="button"
-              onClick={async () => {
-                await createClient().auth.updateUser({
-                  data: { tutorial_done: false, tutorial_seen: [] },
-                });
-                startTour();
-              }}
-              className="self-start rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent/60"
-            >
-              Show the tutorial again
-            </button>
+            <TutorialSettings user={user} />
           </Section>
         </>
       ),
