@@ -703,6 +703,14 @@ function PaxMerges({ onChange }: { onChange: () => void }) {
     null,
     null,
   ]);
+  // Ticked: only PAX who've joined Rocket, with their possible matches and merges.
+  const [onlyRocket, setOnlyRocket] = useState(true);
+  // Narrows the possible matches and the merged and kept-apart lists by name.
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+  const paxMatches = (p: PaxEntry) =>
+    p.name.toLowerCase().includes(q) ||
+    p.nodes.some((n) => splitNode(n).name.includes(q));
 
   const reload = () => {
     resetPax();
@@ -746,8 +754,29 @@ function PaxMerges({ onChange }: { onChange: () => void }) {
   }
 
   const value = data.value;
-  const merged = value?.merges.filter((m) => m.same) ?? [];
-  const apart = value?.merges.filter((m) => !m.same) ?? [];
+  // Who each roster name belongs to, to tell whether a merge involves a PAX on Rocket.
+  const byNode = new Map<string, PaxEntry>();
+  for (const p of value?.pax ?? []) for (const n of p.nodes) byNode.set(n, p);
+  const joined = (region: string, name: string) =>
+    !!byNode.get(`${region}:${name}`)?.onRocket;
+  const decisions = (value?.merges ?? []).filter(
+    (m) =>
+      (!onlyRocket ||
+        joined(m.regionA, m.nameA) ||
+        joined(m.regionB, m.nameB)) &&
+      (!q ||
+        [
+          nodeLabel(value!, m.regionA, m.nameA),
+          nodeLabel(value!, m.regionB, m.nameB),
+        ].some((label) => label.toLowerCase().includes(q))),
+  );
+  const merged = decisions.filter((m) => m.same);
+  const apart = decisions.filter((m) => !m.same);
+  const candidates = (value?.candidates ?? []).filter(
+    ({ a, b }) =>
+      (!onlyRocket || a.onRocket || b.onRocket) &&
+      (!q || paxMatches(a) || paxMatches(b)),
+  );
 
   return (
     <Section
@@ -765,19 +794,35 @@ function PaxMerges({ onChange }: { onChange: () => void }) {
         </button>
         {value && (
           <span className="text-sm text-muted">
-            {value.candidates.length
-              ? `${value.candidates.length} possible ${value.candidates.length === 1 ? "match" : "matches"}`
+            {candidates.length
+              ? `${candidates.length} possible ${candidates.length === 1 ? "match" : "matches"}`
               : "No possible matches"}
           </span>
         )}
       </div>
+      <label className="flex items-center gap-2 text-sm text-ink-soft">
+        <input
+          type="checkbox"
+          checked={onlyRocket}
+          onChange={(e) => setOnlyRocket(e.target.checked)}
+        />
+        Only PAX who&apos;ve joined Rocket, and their possible matches
+      </label>
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search possible matches and merges by name"
+        aria-label="Search PAX name merges"
+        className="input text-sm"
+      />
       {(data.error || error) && (
         <p className="text-sm text-accent">{data.error || error}</p>
       )}
 
-      {!!value?.candidates.length && (
+      {!!candidates.length && (
         <ul className="flex flex-col divide-y divide-line">
-          {value.candidates.map(({ a, b }) => (
+          {candidates.map(({ a, b }) => (
             <li key={`${a.key}|${b.key}`} className="flex flex-col gap-2 py-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <PaxSummary pax={a} />
@@ -819,6 +864,7 @@ function PaxMerges({ onChange }: { onChange: () => void }) {
                 key={i}
                 label={i === 0 ? "First PAX" : "Second PAX"}
                 data={value}
+                onlyRocket={onlyRocket}
                 picked={picked[i]}
                 exclude={picked[1 - i]}
                 onPick={(p) =>
@@ -900,12 +946,15 @@ function nodeLabel(data: PaxData, regionId: string, name: string): string {
 function PaxPicker({
   label,
   data,
+  onlyRocket,
   picked,
   exclude,
   onPick,
 }: {
   label: string;
   data: PaxData;
+  /** Only PAX on Rocket, unless the other one picked is: then anyone, to merge them with. */
+  onlyRocket: boolean;
   picked: PaxEntry | null;
   exclude: PaxEntry | null;
   onPick: (pax: PaxEntry | null) => void;
@@ -918,6 +967,7 @@ function PaxPicker({
           (p) =>
             p.nodes.length &&
             p !== exclude &&
+            (!onlyRocket || p.onRocket || !!exclude?.onRocket) &&
             (p.name.toLowerCase().includes(q) ||
               p.nodes.some((n) => splitNode(n).name.includes(q))),
         )
