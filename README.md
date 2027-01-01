@@ -220,7 +220,8 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   at the top clear of it; the tour never taps Done for them: its last Next goes back to Basics to
   write the workout), **a workout's page** (Run workout, Copy and Share,
   Public / Private, and when its backblast comes), **writing a backblast** (the copied workout,
-  Notes, Name-o-rama, Announcements, Coffeeteria, Review and Done; it waits until the form is on
+  Notes, Name-o-rama, Announcements, Coffeeteria, then Review, ending back on its first page the
+  same way; it waits until the form is on
   screen, not the list of workouts to choose from), **a backblast's page** (Copy and Share),
   **Discover**, **the Exicon**, **PAX** (searching names, e.g. before naming an FNG) and **a PAX's
   profile**. A part that's finished or skipped is kept in the account's metadata
