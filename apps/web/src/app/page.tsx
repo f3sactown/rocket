@@ -3,7 +3,7 @@
 import { takeFlash } from "@/lib/flash";
 import { formatDate, type Language } from "@rocket/core";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SignedIn,
   useTerms,
@@ -289,15 +289,42 @@ function HomePage({ user }: { user: CurrentUser }) {
           </>
         )}
       </section>
-      {/* Floats in the corner while Home scrolls, then rests below its last section. */}
-      <Link
-        href="/workouts/new"
-        data-tour="home-new-workout"
-        className="btn sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mr-2 self-end border-accent px-6"
-      >
-        <PlusIcon />
-        New workout
-      </Link>
+      <NewWorkoutButton />
+    </>
+  );
+}
+
+/**
+ * New workout: floats in the bottom corner while Home scrolls, then, at the end, rests below the
+ * last section and widens to the full width of the page.
+ */
+function NewWorkoutButton() {
+  const end = useRef<HTMLDivElement>(null);
+  const [resting, setResting] = useState(false);
+  useEffect(() => {
+    // The mark just under its resting place: in view (above the 1rem it floats at) once there.
+    const observer = new IntersectionObserver(
+      ([entry]) => setResting(!!entry?.isIntersecting),
+      { rootMargin: "0px 0px -15px 0px" },
+    );
+    if (end.current) observer.observe(end.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      <div className="pointer-events-none sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex justify-end">
+        <Link
+          href="/workouts/new"
+          data-tour="home-new-workout"
+          className={`btn pointer-events-auto border-accent px-6 transition-[flex-grow,margin] duration-300 motion-reduce:transition-none ${
+            resting ? "mr-0 grow" : "mr-2 grow-0"
+          }`}
+        >
+          <PlusIcon />
+          New workout
+        </Link>
+      </div>
+      <div ref={end} aria-hidden className="-mt-4 h-px sm:-mt-6" />
     </>
   );
 }

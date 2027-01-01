@@ -20,7 +20,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   these show is chosen in Settings → Home screen (all but trending, to start).
   At the top right, next to "Hey, …", a heart and a reuse icon show the likes and reuses your
   finished workouts have had from others (private ones included).
-  **New workout** floats in the bottom corner while Home scrolls, and rests below its last section.
+  **New workout** floats in the bottom corner while Home scrolls, and rests below its last section, widening to full width there.
 - **Workouts** are written first: Basics (title, AO, date, time), Introduction, Warm-o-rama,
   The Thang, for FiA a **Cooldown** (optional, after The Workout; `cooldown` in `termsFor`, shared with its backblast and in the copied text and Run workout), Notes, Announcements (optional) and Words of Wisdom (CoT in FiA wording, which comes before Announcements for FiA: in the form, the copied text and Run workout, from `cotFirst` in `termsFor`). The Workouts page lists only your own;
   others' public workouts are on Discover. Your finished workouts dated today or earlier show a
