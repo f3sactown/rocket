@@ -172,17 +172,14 @@ function HomePage({ user }: { user: CurrentUser }) {
         <header className="flex items-start justify-between gap-3">
           <h1 className="card-title">
             Hey,{" "}
-            <AuthorLink
-              name={user.name}
-              org={user.language}
-              region={user.regionId}
-              account={user.id}
+            <MyProfileLink
+              user={user}
               className="underline decoration-accent/70 decoration-2 underline-offset-4 hover:decoration-accent"
             >
               {user.displayName ?? user.name}
-            </AuthorLink>
+            </MyProfileLink>
           </h1>
-          <MyTotals userId={user.id} />
+          <MyTotals user={user} />
         </header>
         {flash && (
           <div
@@ -437,7 +434,33 @@ function Recent({
   );
 }
 
-/** Your total posts and Qs from your region's sheet, big and outlined in the accent color. */
+/** Something on Home that opens your own PAX profile (just its contents offline). */
+function MyProfileLink({
+  user,
+  className,
+  children,
+}: {
+  user: CurrentUser;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <AuthorLink
+      name={user.name}
+      org={user.language}
+      region={user.regionId}
+      account={user.id}
+      className={className}
+    >
+      {children}
+    </AuthorLink>
+  );
+}
+
+/**
+ * Your total posts and Qs from your region's sheet, big and outlined in the accent color; either
+ * opens your PAX profile.
+ */
 function Totals({ user }: { user: CurrentUser }) {
   // Your region, or (with "all F3 or FiA regions") every one of them added up.
   const scope = useRegionScope();
@@ -464,20 +487,16 @@ function Totals({ user }: { user: CurrentUser }) {
       </Link>
     );
   const tile = (label: string, value: number | undefined) => (
-    <div
-      className="flex flex-col items-center gap-1 rounded-2xl border py-5"
-      style={{
-        // Outlined in the accent color the user chose.
-        borderColor: "var(--accent)",
-        boxShadow:
-          "0 0 16px color-mix(in srgb, var(--accent) 25%, transparent)",
-      }}
+    <MyProfileLink
+      user={user}
+      // Outlined in the accent color the user chose.
+      className="flex flex-col items-center gap-1 rounded-2xl border border-accent py-5 shadow-[0_0_16px_color-mix(in_srgb,var(--accent)_25%,transparent)] transition hover:bg-accent-soft"
     >
       <span className="font-mono text-4xl text-ink">
         {value ?? (stats.error ? "–" : "…")}
       </span>
       <span className="text-sm text-ink-soft">{label}</span>
-    </div>
+    </MyProfileLink>
   );
   return (
     <div data-tour="home-totals" className="flex flex-col gap-2">
@@ -502,10 +521,10 @@ function Totals({ user }: { user: CurrentUser }) {
 
 /**
  * Top right of Home: the likes and reuses your workouts have had from others, with the same heart
- * and reuse icons as workout tiles.
+ * and reuse icons as workout tiles. They open your PAX profile.
  */
-function MyTotals({ userId }: { userId: string }) {
-  const totals = useLoad(() => loadMyTotals(userId), [userId]);
+function MyTotals({ user }: { user: CurrentUser }) {
+  const totals = useLoad(() => loadMyTotals(user.id), [user.id]);
   const { offline } = useConnection();
   const reuse = useTerms().reuse;
   // Counted fresh only: offline, it says so where they'd be.
@@ -523,29 +542,30 @@ function MyTotals({ userId }: { userId: string }) {
   if (!totals.value) return null;
   const { likes, reuses } = totals.value;
   return (
-    <div
-      data-tour="home-stats"
-      className="mt-2 flex shrink-0 items-center gap-4 text-sm text-ink-soft"
-      title={`Likes and ${reuse.many} your workouts have had`}
-    >
-      <span
-        className="inline-flex items-center gap-1.5"
-        aria-label={`${likes} ${likes === 1 ? "like" : "likes"}`}
+    <div data-tour="home-stats" className="mt-2 shrink-0 text-sm text-ink-soft">
+      <MyProfileLink
+        user={user}
+        className="flex items-center gap-4 transition hover:text-ink"
       >
-        <span className="text-accent">
-          <HeartIcon filled={likes > 0} />
+        <span
+          className="inline-flex items-center gap-1.5"
+          aria-label={`${likes} ${likes === 1 ? "like" : "likes"}`}
+        >
+          <span className="text-accent">
+            <HeartIcon filled={likes > 0} />
+          </span>
+          {likes}
         </span>
-        {likes}
-      </span>
-      <span
-        className="inline-flex items-center gap-1.5"
-        aria-label={`${reuses} ${reuses === 1 ? reuse.one : reuse.many}`}
-      >
-        <span className="text-accent">
-          <ReuseIcon />
+        <span
+          className="inline-flex items-center gap-1.5"
+          aria-label={`${reuses} ${reuses === 1 ? reuse.one : reuse.many}`}
+        >
+          <span className="text-accent">
+            <ReuseIcon />
+          </span>
+          {reuses}
         </span>
-        {reuses}
-      </span>
+      </MyProfileLink>
     </div>
   );
 }
