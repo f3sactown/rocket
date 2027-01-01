@@ -357,18 +357,21 @@ function displayName(
 }
 
 /**
- * The PAX a link names: by `key`, else by name and organization, preferring the one in the
+ * The PAX a link names: by `key` or Rocket `account`, else by name and organization, preferring the one in the
  * given region (its id or name) and then one with a Rocket account.
  */
 export function findPax(
   data: PaxData,
   {
     key,
+    account,
     name,
     org,
     region,
   }: {
     key?: string | null;
+    /** A Rocket account's ID. */
+    account?: string | null;
     name?: string | null;
     org: Language;
     region?: string | null;
@@ -377,6 +380,10 @@ export function findPax(
   if (key) {
     const byKey = data.pax.find((p) => p.key === key || p.nodes.includes(key));
     if (byKey) return byKey;
+  }
+  if (account) {
+    const byAccount = data.pax.find((p) => p.accountIds.includes(account));
+    if (byAccount) return byAccount;
   }
   const lower = name?.trim().toLowerCase();
   if (!lower) return undefined;

@@ -3,6 +3,7 @@
 import { takeFlash } from "@/lib/flash";
 import { formatDate, type Language } from "@rocket/core";
 import Link from "next/link";
+import { AuthorLink } from "@/components/author-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SignedIn,
@@ -169,7 +170,18 @@ function HomePage({ user }: { user: CurrentUser }) {
     <>
       <section className="card">
         <header className="flex items-start justify-between gap-3">
-          <h1 className="card-title">Hey, {user.displayName ?? user.name}</h1>
+          <h1 className="card-title">
+            Hey,{" "}
+            <AuthorLink
+              name={user.name}
+              org={user.language}
+              region={user.regionId}
+              account={user.id}
+              className="underline decoration-accent/70 decoration-2 underline-offset-4 hover:decoration-accent"
+            >
+              {user.displayName ?? user.name}
+            </AuthorLink>
+          </h1>
           <MyTotals userId={user.id} />
         </header>
         {flash && (
