@@ -216,8 +216,9 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   the tour shows as they go (and that Settings → Tutorial shows it again). The others start on
   their own the first time their page shows what they cover: **writing a workout** (opening each
   page of the form in turn, Basics, Introduction, warm-up, The Thang, Notes, Announcements, words
-  of wisdom, while they fill it in, then Review, where the tour's Next taps the page's Done, the
-  card sitting at the top clear of it), **a workout's page** (Run workout, Copy and Share,
+  of wisdom, while they fill it in, then Review, with the page's Done spotlighted and the card
+  at the top clear of it; the tour never taps Done for them: its last Next goes back to Basics to
+  write the workout), **a workout's page** (Run workout, Copy and Share,
   Public / Private, and when its backblast comes), **writing a backblast** (the copied workout,
   Notes, Name-o-rama, Announcements, Coffeeteria, Review and Done; it waits until the form is on
   screen, not the list of workouts to choose from), **a backblast's page** (Copy and Share),
