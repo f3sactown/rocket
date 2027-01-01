@@ -259,7 +259,6 @@ export function BackblastForm({
   onDiscard,
   userId,
   initialTemplates,
-  fixedDate,
   onRun,
   savedForLater = false,
 }: {
@@ -277,19 +276,15 @@ export function BackblastForm({
   onDiscard?: () => void;
   userId: string;
   initialTemplates: SectionTemplate[];
-  /** A date it keeps, shown but not changeable (the app tour's workout is today's). */
-  fixedDate?: string;
   /** Opens Run workout from the review (a workout, offline); omitted, there's no button. */
   onRun?: () => void;
   /** A finished workout saved for later (no date): its "Save for later" switch starts on. */
   savedForLater?: boolean;
 }) {
-  const [backblast, setBackblast] = useState<Backblast>(
-    fixedDate ? { ...initial, date: fixedDate } : initial,
-  );
+  const [backblast, setBackblast] = useState<Backblast>(initial);
   const [templates, setTemplates] = useState(initialTemplates);
   // A workout saved for later has no date (or time) until it's scheduled.
-  const [later, setLater] = useState(savedForLater && !fixedDate);
+  const [later, setLater] = useState(savedForLater);
   const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -487,33 +482,6 @@ export function BackblastForm({
     }
   }
 
-  // The app tour's example workout (its date fixed to today): titled "Example Q", at the first
-  // AO on the list, so the user can carry on through the tour (and change them if they like).
-  const exampleTitle = useRef(false);
-  const exampleAo = useRef(false);
-  useEffect(() => {
-    if (!fixedDate || exampleTitle.current) return;
-    // Just after this render, as if typed.
-    const timer = setTimeout(() => {
-      exampleTitle.current = true;
-      if (!backblast.title.trim()) set("title", "Example Q");
-    }, 0);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixedDate]);
-  useEffect(() => {
-    if (!fixedDate || exampleAo.current || !sites.value?.length) return;
-    const list = sites.value;
-    const timer = setTimeout(() => {
-      exampleAo.current = true;
-      const first = sitesByDay(list)[0]?.sites[0];
-      if (!backblast.ao && first) chooseAo(first.name);
-    }, 0);
-    return () => clearTimeout(timer);
-    // Once, when the AO list is in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixedDate, sites.value]);
-
   const basicsFields = (
     <>
       <label className="label flex flex-col gap-1.5">
@@ -576,7 +544,7 @@ export function BackblastForm({
         )}
       </label>
       {/* A workout can be saved for later, with no date, and scheduled when it's going to run. */}
-      {mode === "workout" && !fixedDate && (
+      {mode === "workout" && (
         <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
@@ -606,15 +574,9 @@ export function BackblastForm({
           <input
             type="date"
             value={backblast.date}
-            disabled={!!fixedDate}
             onChange={(e) => set("date", e.target.value)}
-            className="input text-base disabled:opacity-70"
+            className="input text-base"
           />
-          {fixedDate && (
-            <span className="text-xs font-normal text-muted">
-              Today, for the tutorial, so you can write its backblast next.
-            </span>
-          )}
         </label>
       )}
       {!later && (

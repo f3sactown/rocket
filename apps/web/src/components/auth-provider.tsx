@@ -56,8 +56,10 @@ export interface CurrentUser {
   whatsNewSeen: string | null;
   /** Notices (by ID) the user chose not to show again; Settings → Notifications brings them back. */
   noticesOff: string[];
-  /** Whether the app tour has been finished or skipped (Settings → Tutorial shows it again). */
+  /** Whether the one-piece app tour of before was finished or skipped (so every part counts as seen). */
   tutorialDone: boolean;
+  /** The parts of the app tour seen or skipped (by ID), or null if none has been recorded yet. */
+  tutorialSeen: string[] | null;
   /** Whether the name has ever been found on the region's roster (so one missing was removed). */
   nameOnRoster: boolean;
   /** Built-in templates (by name) chosen as a section's default, by section. */
@@ -212,6 +214,11 @@ function toCurrentUser(user: User | undefined): CurrentUser | null {
       : [],
     builtInDefaults: builtInDefaultsFrom(user.user_metadata?.builtin_defaults),
     tutorialDone: user.user_metadata?.tutorial_done === true,
+    tutorialSeen: Array.isArray(user.user_metadata?.tutorial_seen)
+      ? (user.user_metadata.tutorial_seen as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : null,
     nameOnRoster: user.user_metadata?.name_on_roster === true,
     regionId:
       typeof user.user_metadata?.region_id === "string"

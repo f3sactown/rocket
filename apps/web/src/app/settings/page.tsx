@@ -366,13 +366,13 @@ function Settings({ user, open }: { user: CurrentUser; open: string | null }) {
         <>
           <Section
             title="Tutorial"
-            description="A step-by-step tour of Rocket: Home, then writing a workout and its backblast with you, page by page, then Discover, the Exicon and PAX."
+            description="A short tour of each part of Rocket, shown the first time you use it: Home, writing a workout and its backblast (page by page), a finished workout and backblast, Discover, the Exicon, PAX and a PAX's profile. Show them again to start with Home's now and see the rest as you go."
           >
             <button
               type="button"
               onClick={async () => {
                 await createClient().auth.updateUser({
-                  data: { tutorial_done: false },
+                  data: { tutorial_done: false, tutorial_seen: [] },
                 });
                 startTour();
               }}

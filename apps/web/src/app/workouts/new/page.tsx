@@ -6,7 +6,6 @@ import { Suspense, useEffect, useState } from "react";
 import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { BackblastEditor } from "@/components/backblast-editor";
 import { fromWorkoutRow, loadWorkoutNotes, workoutById } from "@/lib/backblast";
-import { localToday } from "@/lib/backblast-list";
 import { takeGenerated } from "@/lib/generated-workout";
 
 export default function NewWorkoutPage() {
@@ -27,12 +26,9 @@ function NewWorkout({ user }: { user: CurrentUser }) {
   // Read once: saving the first draft changes the address to its edit link, dropping ?from=.
   const fromParam = useSearchParams().get("from");
   const [fromId] = useState(fromParam);
-  // The app tour's workout: dated today, so the tour can go on to write its backblast.
-  const tourParam = useSearchParams().get("tour") === "1";
   // One started on the phone (offline, say), to carry on with.
   const localParam = useSearchParams().get("local");
   const [localId] = useState(localParam ?? undefined);
-  const [forTour] = useState(tourParam);
   // From Generate workout: its Warm-o-rama and thangs filled in.
   const generatedParam = useSearchParams().get("generated") === "1";
   const [generated] = useState(() =>
@@ -73,7 +69,6 @@ function NewWorkout({ user }: { user: CurrentUser }) {
         mode="workout"
         user={user}
         initial={generated ?? BLANK}
-        fixedDate={forTour ? localToday() : undefined}
         localId={localId}
       />
     );
