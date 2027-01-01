@@ -185,7 +185,6 @@ export function BackblastEditor({
   published = false,
   savedAt,
   initial,
-  fixedDate,
   localId: localIdProp,
 }: {
   mode?: FormMode;
@@ -197,8 +196,6 @@ export function BackblastEditor({
   /** When the one being edited was last saved. */
   savedAt?: string;
   initial: Backblast;
-  /** A date it keeps, which can't be changed (the app tour's workout is today's). */
-  fixedDate?: string;
   /** A new one already started on the phone (`?local=`), to carry on with. */
   localId?: string;
 }) {
@@ -516,7 +513,6 @@ export function BackblastEditor({
         status={statusLabel(saveState, lastSaved, now, offline)}
         saveLabel={words.finish}
         initial={loaded.start}
-        fixedDate={fixedDate}
         savedForLater={mode === "workout" && published && !loaded.start.date}
         userId={user.id}
         initialTemplates={loaded.templates}

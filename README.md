@@ -111,7 +111,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   rows, top to bottom, are Trending (likes and reuses on the
   last 30 days' workouts, newer ones weighted up), Newest, Most liked, Most reused, At your region's
   AOs, Liked by you and (with yours included) My workouts, each a row of tiles that scrolls sideways, naming each author and their region, with
-  like buttons. The app tour's example workouts (titled "Example Q", `isTourExample`) are left off
+  like buttons. The example workouts the one-piece app tour of before made (titled "Example Q", `isTourExample`) are left off
   Discover, Liked by you and Home's Trending. Trending on Home follows the From choice and leaves out your own workouts, and
   scrolls sideways the same way. Rows that scroll sideways (here and throughout the app) show no scrollbar; with a mouse, arrow
   buttons at either end page through a row of tiles, and it can be dragged.
@@ -210,23 +210,26 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   saved templates: save that thang's text, or load a template into it (replacing its text after
   asking, and keeping its timer and music).
 - **From pickers** (Exicon, PAX, Discover): on a phone, one line of chips that scrolls sideways.
-- **Tutorial:** a step-by-step tour that spotlights one part of the screen at a time, moving
-  between pages as it goes. After Home's stats and sections, it walks the user through writing a
-  real workout, dated today (the date can't be changed, so its backblast can follow), titled
-  **Example Q** at the first AO on the region's list (both filled in, and changeable): it opens
-  each page of the form in turn (Basics, Introduction, warm-up, The Thang, Notes, Announcements,
-  words of wisdom) while they fill it in, then Review. Every step has the tour's **Next**; on the Review
-  and Done steps it taps the page's Done (the card sits at the top there, clear of it). On to that workout's page
-  (Run workout, Copy and Share), then **Create backblast**, and the same for its backblast (the
-  copied workout, Notes, Name-o-rama, Announcements, Coffeeteria, Review and **Done**), ending on
-  Copy and Share.
-  Then Discover, the Exicon and PAX (searching names, e.g. before naming an FNG, and the profile
-  of a PAX with at least one public workout and backblast). While the user fills in a page, the
-  page stays usable around the tour's card, and notices wait until the tour is over. The form
-  doesn't put the cursor in each page's box while the tour opens them (so a phone's keyboard
-  doesn't come up on each); writing one normally, it does. It starts
-  once per account, after the device setup (`tutorial_done` in the account's metadata), can be
-  skipped, and **Settings → Tutorial** shows it again.
+- **Tutorial:** a tour in short parts, each spotlighting one part of the screen at a time and
+  shown the first time the user comes to what it covers. **Home's** starts once per account, after
+  the device setup: Home's stats and sections, **New workout**, and a last step saying the rest of
+  the tour shows as they go (and that Settings → Tutorial shows it again). The others start on
+  their own the first time their page shows what they cover: **writing a workout** (opening each
+  page of the form in turn, Basics, Introduction, warm-up, The Thang, Notes, Announcements, words
+  of wisdom, while they fill it in, then Review, where the tour's Next taps the page's Done, the
+  card sitting at the top clear of it), **a workout's page** (Run workout, Copy and Share,
+  Public / Private, and when its backblast comes), **writing a backblast** (the copied workout,
+  Notes, Name-o-rama, Announcements, Coffeeteria, Review and Done; it waits until the form is on
+  screen, not the list of workouts to choose from), **a backblast's page** (Copy and Share),
+  **Discover**, **the Exicon**, **PAX** (searching names, e.g. before naming an FNG) and **a PAX's
+  profile**. A part that's finished or skipped is kept in the account's metadata
+  (`tutorial_seen`, by part; an account that finished the one-piece tour of before,
+  `tutorial_done`, counts as having seen them all); one left part-way (going to another page)
+  shows again next time, unless the user finished the form themselves. While the user fills in
+  a page, the page stays usable around the tour's card, and notices wait until the tour is over.
+  The form doesn't put the cursor in each page's box while the tour opens them (so a phone's
+  keyboard doesn't come up on each); writing one normally, it does. **Settings → Tutorial** shows
+  every part again, starting with Home's.
 - **Offline:** the service worker (`apps/web/public/sw.js`) keeps the whole app on the phone,
   version by version: each build registers it under its own address (`sw.js?v=<build>-<commit>`,
   `SERVICE_WORKER_URL` in `lib/push.ts`), so the phone installs the new one, which keeps every file

@@ -42,6 +42,7 @@ const ACCOUNT_KEYS = [
   "accent",
   "builtin_defaults",
   "tutorial_done",
+  "tutorial_seen",
   "tutorial_backblast_done",
 ] as const;
 
