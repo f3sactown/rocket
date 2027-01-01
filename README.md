@@ -18,7 +18,7 @@ Rocket helps a Q plan a **workout**, run it, and then write and share the **back
   that older ones are under See all). Drafts and your workouts and backblasts are listed by workout date, the
   most recent on top (undated ones last), here and on the Workouts and Backblasts pages, as are the Archive, Search results, PAX profiles, Discover's Newest and New backblast's choice of workout. Which of
   these show is chosen in Settings → Home screen (all but trending, to start).
-  Your name in "Hey, …", your Posts and Qs, and your likes and reuses each open your PAX profile. At the top right, next to it, a heart and a reuse icon show the likes and reuses your
+  Your name in "Hey, …", your Posts and Qs, and your likes and reuses each open your PAX profile. While your name isn't in your region's database, your own profile is a screen saying so instead (`NotInDatabase`): ask your region's leadership to add you, or correct your name in Settings to match; with no region of your own, and your name in none, it has you choose one. At the top right, next to it, a heart and a reuse icon show the likes and reuses your
   finished workouts have had from others (private ones included).
   **New workout** floats in the bottom corner while Home scrolls, and rests below its last section, widening to full width there.
 - **Workouts** are written first: Basics (title, AO, date, time), Introduction, Warm-o-rama,

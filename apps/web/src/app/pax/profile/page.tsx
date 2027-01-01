@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShareLinkButton } from "@/components/share-link-button";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { NotInDatabase, useNameOnRoster } from "@/components/name-check";
 import { SignedIn, type CurrentUser } from "@/components/auth-provider";
 import { WorkoutCards } from "@/components/workout-card";
 import {
@@ -72,6 +73,27 @@ function PaxProfile({ user }: { user: CurrentUser }) {
   );
   const onStatsChange = (id: string, next: WorkoutStats) =>
     setStatsOverride((m) => new Map(m).set(id, next));
+
+  // Your own, while your name isn't in your region's database (or, with no region of your own, in
+  // any): how to get into it, instead of an empty profile or a namesake's from another region.
+  const { region, onRoster } = useNameOnRoster(user);
+  const yours =
+    params.get("account") === user.id || entry?.accountIds.includes(user.id);
+  const listed = region
+    ? onRoster !== false ||
+      entry?.nodes.some((node) => node.startsWith(`${region.id}:`))
+    : region === undefined ||
+      !!entry?.nodes.length ||
+      // In several regions, so it isn't known which is theirs; still in the database.
+      all.value?.pax.some(
+        (p) =>
+          p.org === org &&
+          p.nodes.some((n) => n.endsWith(`:${user.name.trim().toLowerCase()}`)),
+      ) ||
+      // No rosters at all: they didn't load.
+      !all.value?.nodeNames.size;
+  if (all.value && yours && !listed)
+    return <NotInDatabase user={user} region={region} />;
 
   return (
     <article className="card">
